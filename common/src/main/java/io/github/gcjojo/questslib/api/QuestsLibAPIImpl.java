@@ -79,6 +79,38 @@ public class QuestsLibAPIImpl extends QuestsLibAPI {
     }
 
     @Override
+    public String getQuestCompletionState(Player player, ResourceLocation questId) {
+        AtomicReference<QuestCompletionState> completionState = new AtomicReference<>(QuestCompletionState.None);
+        QuestsManager.getPlayerQuestData(player, questId).ifPresent(questData -> completionState.set(questData.getCompletionState()));
+        return completionState.get().getStateString();
+    }
+
+    @Override
+    public String getTaskCompletionState(Player player, ResourceLocation questId, ResourceLocation taskId) {
+        Optional<Quest> quest = QuestsManager.getQuest(questId);
+        if (quest.isEmpty()) return "";
+
+        int taskIndex = quest.get().getTaskIndex(taskId);
+
+        AtomicReference<QuestCompletionState> completionState = new AtomicReference<>(QuestCompletionState.None);
+        QuestsManager.getPlayerQuestData(player, questId).ifPresent(questData -> {
+            int currentTaskIndex = questData.getCurrentTaskIndex();
+
+            if (questData.getCompletionState() == QuestCompletionState.Completed || currentTaskIndex > taskIndex) {
+                completionState.set(QuestCompletionState.Completed);
+                return;
+            }
+            if (currentTaskIndex == taskIndex) {
+                completionState.set(QuestCompletionState.Started);
+                return;
+            }
+
+            completionState.set(QuestCompletionState.None);
+        });
+        return completionState.get().getStateString();
+    }
+
+    @Override
     public float getQuestCompletion(Player player, ResourceLocation questId) {
         return QuestsManager.getPlayerProgression(player, questId);
     }
