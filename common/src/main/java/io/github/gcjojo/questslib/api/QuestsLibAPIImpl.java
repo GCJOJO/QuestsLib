@@ -4,6 +4,7 @@ import io.github.gcjojo.liblib.api.QuestsLibAPI;
 import io.github.gcjojo.questslib.events.QuestsEvents;
 import io.github.gcjojo.questslib.quests.GameEventsListener;
 import io.github.gcjojo.questslib.quests.PlayerQuestData;
+import io.github.gcjojo.questslib.quests.Quest;
 import io.github.gcjojo.questslib.quests.QuestsManager;
 import io.github.gcjojo.questslib.quests.enums.QuestCompletionState;
 import net.minecraft.resources.ResourceLocation;
@@ -58,6 +59,23 @@ public class QuestsLibAPIImpl extends QuestsLibAPI {
         QuestsManager.getPlayerQuestData(player, questId).ifPresent(questData ->
                 questCompleted.set(questData.getCompletionState() == QuestCompletionState.Completed));
         return questCompleted.get();
+    }
+
+    @Override
+    public boolean isTaskCompleted(Player player, ResourceLocation questId, ResourceLocation taskId) {
+        Optional<Quest> quest = QuestsManager.getQuest(questId);
+        if (quest.isEmpty()) return false;
+
+        AtomicBoolean taskCompleted = new AtomicBoolean(false);
+        QuestsManager.getPlayerQuestData(player, questId).ifPresent(questData -> {
+            if (questData.getCompletionState() == QuestCompletionState.Completed) {
+                taskCompleted.set(true);
+                return;
+            }
+            int currentTaskIndex = questData.getCurrentTaskIndex();
+            taskCompleted.set(quest.get().getTaskIndex(taskId) < currentTaskIndex);
+        });
+        return taskCompleted.get();
     }
 
     @Override
