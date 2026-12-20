@@ -53,10 +53,6 @@ public final class QuestsLib {
         ReloadListenerRegistry.register(PackType.SERVER_DATA, new QuestLoader(), ResourceLocation.fromNamespaceAndPath(QuestsLib.MOD_ID, "quests"));
     }
 
-    public static void initClient() {
-        QuestsNetwork.registerClientPackets();
-    }
-
     public static Logger getLogger() {
         return LOGGER;
     }

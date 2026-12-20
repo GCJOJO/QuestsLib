@@ -99,8 +99,8 @@ public class QuestScreen extends GuiScreen {
 
     private void addQuestToContainer(Quest quest, PlayerQuestData questData) {
         GuiButton questButton = new GuiButton(this, quest.getQuestName(), () -> onQuestButton(quest, questData));
-        questButton.setButtonWidth((int) questsContainer.getContainerWidth());
-        questButton.setDrawOffset(new Vec2(questButton.getButtonWidth() * 0.5f, questButton.getButtonHeight() * 0.5f));
+        questButton.setWidth((int) questsContainer.getWidth());
+        questButton.setDrawOffset(new Vec2(questButton.getWidth() * 0.5f, questButton.getHeight() * 0.5f));
 
         if (questData.getCompletionState() == QuestCompletionState.Completed)
             questButton.getText().setColor(new Color(128, 128, 128, 255));
