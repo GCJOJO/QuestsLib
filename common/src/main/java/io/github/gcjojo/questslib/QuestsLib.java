@@ -27,6 +27,11 @@ public final class QuestsLib {
         Arrays.stream(e.getStackTrace()).forEach(stackTraceElement -> QuestsLib.getLogger().error(stackTraceElement.toString()));
     }
 
+    // Stolen from NeoForge
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+    }
+
     public static void init() {
         GameEventsListener.initEvent();
         PlayerDataRegistry.register(QuestPlayerSaveData.class, QuestPlayerSaveData::new);

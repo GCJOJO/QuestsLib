@@ -4,10 +4,7 @@ import com.google.gson.*;
 import io.github.gcjojo.questslib.QuestsLib;
 import io.github.gcjojo.questslib.quests.factory.QuestRewardFactory;
 import io.github.gcjojo.questslib.quests.factory.QuestTaskDataRegistry;
-import io.github.gcjojo.questslib.quests.rewards.ExperienceReward;
-import io.github.gcjojo.questslib.quests.rewards.ItemReward;
-import io.github.gcjojo.questslib.quests.rewards.LootTableReward;
-import io.github.gcjojo.questslib.quests.rewards.QuestReward;
+import io.github.gcjojo.questslib.quests.rewards.*;
 import io.github.gcjojo.questslib.quests.tasks.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -30,13 +27,12 @@ public class QuestLoader extends SimpleJsonResourceReloadListener {
     }
 
     public static void registerDefaultTaskClasses() {
-        registerTaskClass(ResourceLocation.tryBuild(QuestsLib.MOD_ID, "stat"), StatTask.class);
-        registerTaskClass(ResourceLocation.tryBuild(QuestsLib.MOD_ID, "location"), LocationTask.class);
-        registerTaskClass(ResourceLocation.tryBuild(QuestsLib.MOD_ID, "any"), AnyTask.class);
-        registerTaskClass(ResourceLocation.tryBuild(QuestsLib.MOD_ID, "all"), AllTask.class);
-        registerTaskClass(ResourceLocation.tryBuild(QuestsLib.MOD_ID, "manual"), ManualTask.class);
-        registerTaskClass(ResourceLocation.tryBuild(QuestsLib.MOD_ID, "dialogue"), DialogueTask.class);
-
+        registerTaskClass(QuestsLib.id("stat"), StatTask.class);
+        registerTaskClass(QuestsLib.id("location"), LocationTask.class);
+        registerTaskClass(QuestsLib.id("any"), AnyTask.class);
+        registerTaskClass(QuestsLib.id("all"), AllTask.class);
+        registerTaskClass(QuestsLib.id("manual"), ManualTask.class);
+        registerTaskClass(QuestsLib.id("dialogue"), DialogueTask.class);
 
         QuestTaskDataRegistry.register(StatTask.class, StatTask.StatTaskData::new);
         QuestTaskDataRegistry.register(LocationTask.class, LocationTask.LocationTaskData::new);
@@ -47,9 +43,10 @@ public class QuestLoader extends SimpleJsonResourceReloadListener {
     }
 
     public static void registerDefaultRewards() {
-        registerReward(ResourceLocation.tryBuild(QuestsLib.MOD_ID, "item"), ItemReward::new);
-        registerReward(ResourceLocation.tryBuild(QuestsLib.MOD_ID, "experience"), ExperienceReward::new);
-        registerReward(ResourceLocation.tryBuild(QuestsLib.MOD_ID, "loot_table"), LootTableReward::new);
+        registerReward(QuestsLib.id("item"), ItemReward::new);
+        registerReward(QuestsLib.id("experience"), ExperienceReward::new);
+        registerReward(QuestsLib.id("loot_table"), LootTableReward::new);
+        registerReward(QuestsLib.id("start_quest"), StartQuestReward::new);
     }
 
     public static <T extends QuestTask> void registerTaskClass(ResourceLocation taskName, Class<? extends QuestTask> taskClass) {
@@ -113,8 +110,9 @@ public class QuestLoader extends SimpleJsonResourceReloadListener {
                 constructReward(rewardId, rewardData).ifPresent(rewards::add);
             });
         }
-
-        return Optional.of(new Quest(questId, questName, questDescription, trigger, tasks, rewards));
+        Quest quest = new Quest(questId, questName, questDescription, trigger, tasks, rewards);
+        quest.source = json.deepCopy();
+        return Optional.of(quest);
     }
 
     public static Optional<QuestTask> constructTask(JsonObject json) {
@@ -132,7 +130,13 @@ public class QuestLoader extends SimpleJsonResourceReloadListener {
 
         Class<? extends QuestTask> taskClass = questTaskClasses.get(taskTypeId);
         try {
-            return Optional.of(taskClass.getConstructor(JsonObject.class).newInstance(json));
+            QuestTask task = taskClass.getConstructor(JsonObject.class).newInstance(json);
+            if(task.getTaskId() == null)
+            {
+                QuestsLib.getLogger().error("Task {} has no valid id.", taskType);
+                return Optional.empty();
+            }
+            return Optional.of(task);
         } catch (InstantiationException | IllegalAccessException | NoSuchMethodException |
                  InvocationTargetException e) {
             QuestsLib.printException(String.format("Unable to create task %s.", taskType), e);
@@ -164,6 +168,6 @@ public class QuestLoader extends SimpleJsonResourceReloadListener {
                     }
                 });
 
-        QuestsManager.setQuests(merged);
+        QuestsManager.reloadQuests(merged);
     }
 }

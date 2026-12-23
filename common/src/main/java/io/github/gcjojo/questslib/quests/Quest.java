@@ -1,5 +1,6 @@
 package io.github.gcjojo.questslib.quests;
 
+import com.google.gson.JsonObject;
 import io.github.gcjojo.questslib.quests.rewards.QuestReward;
 import lombok.Getter;
 import net.minecraft.network.chat.Component;
@@ -18,6 +19,8 @@ public class Quest {
     protected Optional<? extends QuestTask> trigger;
     protected List<QuestTask> tasks;
     protected List<QuestReward> rewards;
+
+    protected JsonObject source;
 
     public Quest(ResourceLocation questId, Component questName, Component questDescription, Optional<? extends QuestTask> trigger, List<QuestTask> tasks, List<QuestReward> rewards) {
         this.questId = questId;

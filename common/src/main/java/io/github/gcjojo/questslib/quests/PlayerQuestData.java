@@ -13,6 +13,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 @Getter
 public class PlayerQuestData {
+    private CompoundTag unresolvedNbt;
+
     public static final StreamCodec<RegistryFriendlyByteBuf, PlayerQuestData> STREAM_CODEC = StreamCodec.of(
             PlayerQuestData::write,
             PlayerQuestData::read
@@ -63,16 +65,46 @@ public class PlayerQuestData {
         PlayerQuestData newData = new PlayerQuestData(questId);
         if (nbt.contains("State"))
             newData.completionState = QuestCompletionState.fromId(nbt.getString("State"));
-        if (nbt.contains("CurrentTask"))
-            newData.currentTaskIndex = nbt.getInt("CurrentTask");
-        if (nbt.contains("TaskData")) {
-            QuestsManager.getQuest(newData.questId).flatMap(quest -> quest.getTask(newData.currentTaskIndex)).ifPresent(questTask -> {
-                newData.currentTaskData = questTask.getNewTaskData();
+
+        Quest quest = QuestsManager.getQuest(questId).orElse(null);
+        if(quest == null) {
+            newData.unresolvedNbt = nbt.copy();
+            return newData;
+        }
+
+        int index = nbt.getInt("CurrentTask");
+        boolean sameTask = true;
+        if(nbt.contains("CurrentTaskId"))
+        {
+            ResourceLocation taskId = ResourceLocation.tryParse(nbt.getString("CurrentTaskId"));
+            int found = taskId == null ? -1 : quest.getTaskIndex(taskId);
+            sameTask = found >= 0;
+            if(sameTask) index = found;
+        }
+
+        newData.currentTaskIndex = Math.clamp(index, 0, quest.getTaskAmount() - 1);
+        QuestTask task = quest.getTask(newData.currentTaskIndex).orElse(null);
+        if(task != null) {
+            newData.currentTaskData = task.getNewTaskData();
+            if(sameTask && nbt.contains("TaskData"))
                 newData.currentTaskData.deserialize(nbt.getCompound("TaskData"));
-            });
         }
 
         return newData;
+    }
+
+    public CompoundTag serialize() {
+        if(unresolvedNbt != null) return unresolvedNbt.copy();
+
+        CompoundTag nbt = new CompoundTag();
+        nbt.putString("State", completionState.getStateString());
+        nbt.putInt("CurrentTask", currentTaskIndex);
+        if(currentTaskData != null)
+        {
+            nbt.putString("CurrentTaskId", currentTaskData.task.getTaskId().toString());
+            nbt.put("TaskData", currentTaskData.serialize());
+        }
+        return nbt;
     }
 
     public boolean checkTaskProgression() {
@@ -110,13 +142,5 @@ public class PlayerQuestData {
                 quest.getTask(currentTaskIndex).ifPresent(newTask -> currentTaskData = newTask.getNewTaskData());
             }
         });
-    }
-
-    public CompoundTag serialize() {
-        CompoundTag nbt = new CompoundTag();
-        nbt.putString("State", completionState.getStateString());
-        nbt.putInt("CurrentTask", currentTaskIndex);
-        nbt.put("TaskData", currentTaskData.serialize());
-        return nbt;
     }
 }
