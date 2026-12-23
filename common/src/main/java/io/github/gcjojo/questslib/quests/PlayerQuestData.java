@@ -80,6 +80,8 @@ public class PlayerQuestData {
             int found = taskId == null ? -1 : quest.getTaskIndex(taskId);
             sameTask = found >= 0;
             if(sameTask) index = found;
+        } else if(index >= quest.getTaskAmount()) {
+            sameTask = false; // old save, the data belongs to a task which no longer exists
         }
 
         newData.currentTaskIndex = Math.clamp(index, 0, Math.max(0, quest.getTaskAmount() - 1));

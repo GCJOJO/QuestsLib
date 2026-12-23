@@ -96,11 +96,12 @@ public abstract class CompositeTask extends QuestTask {
         public void deserialize(CompoundTag nbt) {
             nbt.getAllKeys().forEach(subtaskIdString -> {
                 ResourceLocation subtaskId = ResourceLocation.tryParse(subtaskIdString);
+                if (subtaskId == null) return; // data of another type of task
                 CompoundTag subtaskNbt = nbt.getCompound(subtaskIdString);
                 task.getSubtask(subtaskId).getKey().ifPresent(subtask -> {
                     QuestTaskData<? extends QuestTask> subtaskData = subtask.getNewTaskData();
                     subtaskData.deserialize(subtaskNbt);
-                    subtasksData.putIfAbsent(subtaskId, subtaskData);
+                    subtasksData.put(subtaskId, subtaskData);
                 });
             });
         }

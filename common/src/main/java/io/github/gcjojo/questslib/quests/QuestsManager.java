@@ -28,6 +28,7 @@ public class QuestsManager {
     }
 
     public static void savePlayerData(Player player) {
+        if (!playersData.containsKey(player)) return; // loading failed, keep the previous save
         QuestPlayerSaveData questPlayerSaveData = new QuestPlayerSaveData();
         questPlayerSaveData.setQuestData(playersData.get(player));
         LibLib.getPlayerDataManager().serializePlayerData(player, questPlayerSaveData, QUEST_PLAYER_SAVE_DATA);
