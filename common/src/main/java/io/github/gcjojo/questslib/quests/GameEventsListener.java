@@ -100,22 +100,27 @@ public class GameEventsListener {
         if (task == null) return;
 
         QuestTask.QuestTaskData<? extends QuestTask> taskData = questData.getCurrentTaskData();
-        if (updateCheck.canUpdateTask(task)) {
-            update.updateTask(taskData);
-        } else if (task instanceof CompositeTask compositeTask) {
-            CompositeTask.CompositeTaskData<? extends CompositeTask> compositeData = (CompositeTask.CompositeTaskData<? extends CompositeTask>) taskData;
-
-            compositeTask.getSubtasks().keySet().stream().filter(
-                            updateCheck::canUpdateTask)
-                    .forEach(subtask ->
-                            compositeData.getSubtaskData(subtask.getTaskId()).ifPresent(subtaskData -> {
-                                update.updateTask(subtaskData);
-                                if (subtaskData.checkProgression())
-                                    subtask.rewardPlayer(player);
-                            }));
-        }
+        updateTaskData(player, task, taskData, updateCheck, update);
 
         onTaskUpdate(player, questId, task.getTaskId(), questData);
+    }
+
+    public static void updateTaskData(Player player, QuestTask task,QuestTask.QuestTaskData<? extends QuestTask> data,
+                                      TaskUpdateCheck check, TaskUpdate update) {
+        if(check.canUpdateTask(task)) {
+            update.updateTask(data);
+            return;
+        }
+        if(!(task instanceof CompositeTask composite)) return;
+
+        var compositeData = (CompositeTask.CompositeTaskData<? extends CompositeTask>) data;
+        composite.getSubtasks().keySet().forEach(subtask ->
+                compositeData.getSubtaskData(subtask.getTaskId()).ifPresent(subData -> {
+                    if(subData.checkProgression()) return;
+                    updateTaskData(player, subtask, subData, check, update);
+                    if(subData.checkProgression()) subtask.rewardPlayer(player);
+                })
+        );
     }
 
     public static void onTaskUpdate(Player player, ResourceLocation questId, ResourceLocation taskId, PlayerQuestData questData) {
@@ -159,7 +164,7 @@ public class GameEventsListener {
     public static void onPlayerInventoryChanged(Player player, Map<ResourceLocation, Integer> inventoryDifference) {
         QuestsManager.PlayerQuestDataMap dataMap = QuestsManager.playersData.get(player);
 
-        dataMap.forEach((questId, questData) -> {
+        Map.copyOf(dataMap).forEach((questId, questData) -> {
             inventoryDifference.forEach((itemId, amount) -> onStatTaskUpdate(player, questData, itemId, amount, StatTaskType.Item));
         });
     }
@@ -176,7 +181,7 @@ public class GameEventsListener {
 
         if (pickedAmount <= 0) return;
 
-        dataMap.forEach((questId, questData) -> {
+        Map.copyOf(dataMap).forEach((questId, questData) -> {
             //if (isStackUsedForQuest(stack, player, questId)) return;
             onStatTaskUpdate(player, questData, itemId, pickedAmount, StatTaskType.Item);
             //markStackAsUsedForQuest(stack, player, questId);
@@ -190,7 +195,7 @@ public class GameEventsListener {
         QuestsManager.PlayerQuestDataMap dataMap = QuestsManager.playersData.get(player);
         ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
         int stackAmount = stack.getCount();
-        dataMap.forEach((questId, questData) -> {
+        Map.copyOf(dataMap).forEach((questId, questData) -> {
             //if (isStackUsedForQuest(stack, player, questId)) return;
             onStatTaskUpdate(player, questData, itemId, stackAmount, StatTaskType.Craft);
             //markStackAsUsedForQuest(stack, player, questId);
@@ -202,7 +207,7 @@ public class GameEventsListener {
 
         QuestsManager.PlayerQuestDataMap dataMap = QuestsManager.playersData.get(player);
         ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-        dataMap.forEach((questId, questData) -> onStatTaskUpdate(player, questData, blockId, 1, StatTaskType.BrokenBlocks));
+        Map.copyOf(dataMap).forEach((questId, questData) -> onStatTaskUpdate(player, questData, blockId, 1, StatTaskType.BrokenBlocks));
 
         return EventResult.pass();
     }
@@ -214,7 +219,7 @@ public class GameEventsListener {
 
         QuestsManager.PlayerQuestDataMap dataMap = QuestsManager.playersData.get(player);
         ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-        dataMap.forEach((questId, questData) -> onStatTaskUpdate(player, questData, blockId, 1, StatTaskType.PlacedBlocks));
+        Map.copyOf(dataMap).forEach((questId, questData) -> onStatTaskUpdate(player, questData, blockId, 1, StatTaskType.PlacedBlocks));
 
         return EventResult.pass();
     }
@@ -227,7 +232,7 @@ public class GameEventsListener {
 
         QuestsManager.PlayerQuestDataMap dataMap = QuestsManager.playersData.get(player);
         ResourceLocation entityId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
-        dataMap.forEach((questId, questData) -> onStatTaskUpdate(player, questData, entityId, 1, StatTaskType.KilledMobs));
+        Map.copyOf(dataMap).forEach((questId, questData) -> onStatTaskUpdate(player, questData, entityId, 1, StatTaskType.KilledMobs));
 
         return EventResult.pass();
     }
@@ -238,7 +243,7 @@ public class GameEventsListener {
         if (!QuestsManager.playersData.containsKey(player)) return;
 
         QuestsManager.PlayerQuestDataMap dataMap = QuestsManager.playersData.get(player);
-        dataMap.forEach((questId, questData) -> onLocationTaskUpdated(player, questData, biomeId, LocationTaskType.Biome));
+        Map.copyOf(dataMap).forEach((questId, questData) -> onLocationTaskUpdated(player, questData, biomeId, LocationTaskType.Biome));
     }
 
     public static void onPlayerEnteredStructure(ServerPlayer player, ResourceLocation structureId) {
@@ -247,14 +252,14 @@ public class GameEventsListener {
         if (!QuestsManager.playersData.containsKey(player)) return;
 
         QuestsManager.PlayerQuestDataMap dataMap = QuestsManager.playersData.get(player);
-        dataMap.forEach((questId, questData) -> onLocationTaskUpdated(player, questData, structureId, LocationTaskType.Structure));
+        Map.copyOf(dataMap).forEach((questId, questData) -> onLocationTaskUpdated(player, questData, structureId, LocationTaskType.Structure));
     }
 
     public static void onPlayerCompletedDialogue(ServerPlayer player, ResourceLocation dialogueId) {
         if (!QuestsManager.playersData.containsKey(player)) return;
 
         QuestsManager.PlayerQuestDataMap dataMap = QuestsManager.playersData.get(player);
-        dataMap.forEach((questId, questData) -> onDialogueTaskUpdated(player, questData, dialogueId));
+        Map.copyOf(dataMap).forEach((questId, questData) -> onDialogueTaskUpdated(player, questData, dialogueId));
     }
 
     public static void markStackAsUsedForQuest(ItemStack stack, Player player, ResourceLocation questId) {

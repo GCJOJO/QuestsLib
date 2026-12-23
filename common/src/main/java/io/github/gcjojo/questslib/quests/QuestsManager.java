@@ -6,6 +6,7 @@ import io.github.gcjojo.questslib.QuestsLib;
 import io.github.gcjojo.questslib.quests.enums.QuestCompletionState;
 import lombok.Getter;
 import lombok.Setter;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 
@@ -65,14 +66,6 @@ public class QuestsManager {
         getPlayerQuestData(player, questId).ifPresent(playerQuestData -> playerQuestData.setCompletionState(QuestCompletionState.Started));
     }
 
-    /*public static void loadQuests(MinecraftServer server) {
-        List<String> namespaces = new ArrayList<>(Platform.getModIds());
-        namespaces.addAll(server.getResourceManager().getNamespaces());
-
-        namespaces.forEach(namespace -> quests.putAll(QuestLoader.loadQuestFile(server, namespace)));
-        QuestsLib.getLogger().info("Loaded {} quest(s) !", quests.size());
-    }*/
-
     public static Optional<Quest> getQuest(ResourceLocation questId) {
         return Optional.ofNullable(quests.getOrDefault(questId, null));
     }
@@ -90,8 +83,26 @@ public class QuestsManager {
         if (!dataMap.containsKey(questId)) return 0.0f;
 
         PlayerQuestData questData = dataMap.get(questId);
+        var currentTaskData = questData.getCurrentTaskData();
+        if(currentTaskData == null) return 0.0f;
+        return currentTaskData.getProgression();
+    }
 
-        return questData.getCurrentTaskData().getProgression();
+    public static void reloadQuests(Map<ResourceLocation, Quest> newQuests) {
+        Map<Player, CompoundTag> saved = new HashMap<>();
+        playersData.forEach((player, data) -> {
+            QuestPlayerSaveData save = new QuestPlayerSaveData();
+            save.setQuestData(data);
+            saved.put(player, save.serialize());
+        });
+
+        quests = newQuests;
+
+        saved.forEach((player, nbt) -> {
+            QuestPlayerSaveData save = new QuestPlayerSaveData();
+            save.deserialize(nbt);
+            playersData.put(player, save.getQuestData());
+        });
     }
 
     public static class PlayerQuestDataMap extends HashMap<ResourceLocation, PlayerQuestData> {
