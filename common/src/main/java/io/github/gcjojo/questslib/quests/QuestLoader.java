@@ -60,6 +60,14 @@ public class QuestLoader extends SimpleJsonResourceReloadListener {
         questRewardFactories.putIfAbsent(rewardId, factory);
     }
 
+    public static Set<ResourceLocation> getTaskTypes() {
+        return Set.copyOf(questTaskClasses.keySet());
+    }
+
+    public static Set<ResourceLocation> getRewardTypes() {
+        return Set.copyOf(questRewardFactories.keySet());
+    }
+
     public static Optional<Quest> loadQuest(JsonObject json) {
         ResourceLocation questId;
         if (!json.has("id") || (questId = ResourceLocation.tryParse(json.get("id").getAsString())) == null) {

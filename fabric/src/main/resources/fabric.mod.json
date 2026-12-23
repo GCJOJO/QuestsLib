@@ -31,7 +31,7 @@
     "architectury": ">=13.0.11",
     "fabric-api": "*",
     "cloud": "*",
-    "liblib": "~{liblib_version}"
+    "liblib": "~${liblib_version}"
   },
   "suggests": {
     "another-mod": "*"

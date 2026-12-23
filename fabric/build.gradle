@@ -48,9 +48,10 @@ dependencies {
 
 processResources {
     inputs.property 'version', project.version
+    inputs.property 'liblib_version', rootProject.liblib_version
 
     filesMatching('fabric.mod.json') {
-        expand version: project.version
+        expand version: project.version, liblib_version: rootProject.liblib_version
     }
 }
 

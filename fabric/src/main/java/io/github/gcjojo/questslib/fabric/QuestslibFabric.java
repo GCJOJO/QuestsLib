@@ -2,6 +2,7 @@ package io.github.gcjojo.questslib.fabric;
 
 import dev.architectury.event.events.common.CommandRegistrationEvent;
 import io.github.gcjojo.questslib.QuestsLib;
+import io.github.gcjojo.questslib.commands.EditorCommand;
 import io.github.gcjojo.questslib.commands.QuestCommand;
 import net.fabricmc.api.ModInitializer;
 
@@ -16,6 +17,7 @@ public final class QuestslibFabric implements ModInitializer {
         QuestsLib.init();
         CommandRegistrationEvent.EVENT.register(((dispatcher, registry, selection) -> {
             QuestCommand.registerCommand(dispatcher);
+            EditorCommand.registerCommand(dispatcher);
         }));
     }
 }
