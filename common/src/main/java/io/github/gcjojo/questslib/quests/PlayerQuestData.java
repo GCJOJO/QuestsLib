@@ -82,7 +82,7 @@ public class PlayerQuestData {
             if(sameTask) index = found;
         }
 
-        newData.currentTaskIndex = Math.clamp(index, 0, quest.getTaskAmount() - 1);
+        newData.currentTaskIndex = Math.clamp(index, 0, Math.max(0, quest.getTaskAmount() - 1));
         QuestTask task = quest.getTask(newData.currentTaskIndex).orElse(null);
         if(task != null) {
             newData.currentTaskData = task.getNewTaskData();
