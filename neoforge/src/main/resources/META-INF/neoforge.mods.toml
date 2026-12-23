@@ -40,3 +40,10 @@ type = "required"
 versionRange = "[1.0,)"
 ordering = "NONE"
 side = "BOTH"
+
+[[dependencies.questslib]]
+modId = "liblib"
+type = "required"
+versionRange = "[${liblib_version},${liblib_version_max})"
+ordering = "AFTER"
+side = "BOTH"

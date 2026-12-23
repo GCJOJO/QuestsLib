@@ -30,7 +30,8 @@
     "java": ">=21",
     "architectury": ">=13.0.11",
     "fabric-api": "*",
-    "cloud": "*"
+    "cloud": "*",
+    "liblib": "~{liblib_version}"
   },
   "suggests": {
     "another-mod": "*"
