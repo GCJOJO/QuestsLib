@@ -1,0 +1,59 @@
+package io.github.gcjojo.questslib.client.gui.elements;
+
+import io.github.gcjojo.liblib.client.gui.GuiScreen;
+import io.github.gcjojo.liblib.client.gui.elements.GuiBoxContainer;
+import io.github.gcjojo.liblib.client.gui.elements.GuiProgressBar;
+import io.github.gcjojo.liblib.client.gui.elements.GuiRichText;
+import io.github.gcjojo.questslib.quests.QuestTask;
+import io.github.gcjojo.questslib.quests.tasks.CompositeTask;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec2;
+import org.jetbrains.annotations.Nullable;
+
+public class TaskEntry extends GuiBoxContainer {
+    private static final int INDENT = 10;
+    private static final int BAR_THICKNESS = 6;
+    private static final String DONE_COLOR = "#7EE07E";
+    private static final String CURRENT_COLOR = "#FFD75E";
+    private static final String LOCKED_COLOR = "#A9AFBB";
+
+    public TaskEntry(GuiScreen screen, int entryWidth, QuestTask task, State state,
+                     @Nullable QuestTask.QuestTaskData<? extends QuestTask> data) {
+        super(screen, entryWidth, 0, BoxDirection.Vertical);
+        setChildrenMargin(2);
+
+        String color = switch (state) {
+            case DONE -> DONE_COLOR;
+            case CURRENT -> CURRENT_COLOR;
+            case LOCKED -> LOCKED_COLOR;
+        };
+
+        String prefix = state == State.DONE ? "✔ " : "- ";
+        GuiRichText name = new GuiRichText(screen, Component.literal(
+                String.format("[color value=%s]%s%s[/color]", color, prefix, task.getTaskName().getString())));
+        name.setTextWidth(entryWidth);
+        addChild(name);
+
+        if (state == State.CURRENT && data != null) {
+            GuiProgressBar bar = new GuiProgressBar(screen, 0.0f, 1.0f, data.getProgression(), BAR_THICKNESS, entryWidth,
+                    GuiProgressBar.ProgressBarDirection.Horizontal, GuiProgressBar.BarColor.Yellow, GuiProgressBar.BarColor.Gray);
+            bar.setSize(new Vec2(entryWidth, BAR_THICKNESS));
+            addChild(bar);
+
+            if (task instanceof CompositeTask composite && data instanceof CompositeTask.CompositeTaskData<?> compositeData) {
+                composite.getSubtasks().forEach((subtask, required) -> {
+                    var subtaskData = compositeData.getSubtaskData(subtask.getTaskId()).orElse(null);
+                    boolean done = subtaskData != null && subtaskData.checkProgression();
+                    TaskEntry entry = new TaskEntry(screen, entryWidth - INDENT, subtask, done ? State.DONE : State.CURRENT, subtaskData);
+                    entry.setDrawOffset(new Vec2(INDENT, 0));
+                    addChild(entry);
+                });
+            }
+        }
+
+        setHeight(getContentsHeight());
+    }
+
+
+    public enum State {LOCKED, CURRENT, DONE}
+}

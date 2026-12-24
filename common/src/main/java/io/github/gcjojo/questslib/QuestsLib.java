@@ -53,7 +53,6 @@ public final class QuestsLib {
         });
 
         QuestsNetwork.registerPayloadTypes();
-        QuestsNetwork.registerPackets();
 
         ReloadListenerRegistry.register(PackType.SERVER_DATA, new QuestLoader(), ResourceLocation.fromNamespaceAndPath(QuestsLib.MOD_ID, "quests"));
     }

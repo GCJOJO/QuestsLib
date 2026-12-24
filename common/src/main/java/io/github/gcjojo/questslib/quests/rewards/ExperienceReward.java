@@ -1,8 +1,10 @@
 package io.github.gcjojo.questslib.quests.rewards;
 
 import com.google.gson.JsonObject;
+import lombok.Getter;
 import net.minecraft.world.entity.player.Player;
 
+@Getter
 public class ExperienceReward extends QuestReward {
     protected int amount = 0;
     protected RewardType type;

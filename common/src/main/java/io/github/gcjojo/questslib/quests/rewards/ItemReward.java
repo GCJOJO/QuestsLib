@@ -2,6 +2,7 @@ package io.github.gcjojo.questslib.quests.rewards;
 
 import com.google.gson.JsonObject;
 import io.github.gcjojo.liblib.utils.MathUtils;
+import lombok.Getter;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -11,6 +12,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
+@Getter
 public class ItemReward extends QuestReward {
     ResourceLocation itemId;
     int amount = 0;

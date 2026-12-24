@@ -3,10 +3,12 @@ package io.github.gcjojo.questslib.quests.rewards;
 import com.google.gson.JsonObject;
 import io.github.gcjojo.questslib.quests.QuestsManager;
 import io.github.gcjojo.questslib.quests.enums.QuestCompletionState;
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 
+@Getter
 public class StartQuestReward extends QuestReward {
     public @Nullable ResourceLocation questId = null;
 

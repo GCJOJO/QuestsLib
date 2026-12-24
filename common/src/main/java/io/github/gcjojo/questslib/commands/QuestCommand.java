@@ -9,7 +9,8 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.architectury.networking.NetworkManager;
-import io.github.gcjojo.questslib.network.QuestsNetwork;
+import io.github.gcjojo.questslib.network.packets.OpenQuestsScreen;
+import io.github.gcjojo.questslib.network.packets.SyncQuestProgression;
 import io.github.gcjojo.questslib.quests.PlayerQuestData;
 import io.github.gcjojo.questslib.quests.QuestsManager;
 import io.github.gcjojo.questslib.quests.enums.QuestCompletionState;
@@ -76,8 +77,8 @@ public class QuestCommand {
 
         QuestsManager.PlayerQuestDataMap playerQuestDataMap = QuestsManager.getPlayerQuests(player);
 
-        NetworkManager.sendToPlayer(player, new QuestsNetwork.SendQuestsDataPayload(playerQuestDataMap));
-        NetworkManager.sendToPlayer(player, new QuestsNetwork.OpenQuestsScreenPayload());
+        NetworkManager.sendToPlayer(player, new SyncQuestProgression(playerQuestDataMap));
+        NetworkManager.sendToPlayer(player, new OpenQuestsScreen());
         return Command.SINGLE_SUCCESS;
     }
 

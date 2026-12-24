@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
@@ -20,7 +21,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public abstract class CompositeTask extends QuestTask {
 
     // False means subtask is optional
-    private Map<QuestTask, Boolean> subtasks = new HashMap<>();
+    private Map<QuestTask, Boolean> subtasks = new LinkedHashMap<>();
 
     public CompositeTask(ResourceLocation taskId, Component taskName, Component taskDescription, Map<QuestTask, Boolean> subtasks) {
         super(taskId, taskName, taskDescription);

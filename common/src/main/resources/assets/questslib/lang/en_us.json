@@ -1,0 +1,10 @@
+{
+  "gui.questsscreen.header": "Quests",
+  "gui.questsscreen.completed_title": "Completed",
+  "gui.questsscreen.in_progress_title": "In Progress",
+  "gui.questsscreen.empty": "No quests for now ;(",
+  "questslib.reward.points": "+%s XP",
+  "questslib.reward.levels": "+%s levels",
+  "questslib.reward.loot_table": "Random loot",
+  "questslib.reward.start_quest": "New quest: %s"
+}
