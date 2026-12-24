@@ -1,23 +1,47 @@
 package io.github.gcjojo.questslib.quests.tasks;
 
 import com.google.gson.JsonObject;
+import io.github.gcjojo.questslib.QuestsLib;
 import io.github.gcjojo.questslib.quests.QuestTask;
 import io.github.gcjojo.questslib.quests.enums.TaskType;
 import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 
 @Getter
 @Setter
 public class DialogueTask extends QuestTask {
+    public static final ResourceLocation TYPE_ID = QuestsLib.id("dialogue");
+
     protected ResourceLocation dialogueId;
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, DialogueTask> STREAM_CODEC = StreamCodec.composite(
+            TaskInfo.STREAM_CODEC, DialogueTask::getInfo,
+            ResourceLocation.STREAM_CODEC, DialogueTask::getDialogueId,
+            DialogueTask::new
+    );
+
+    public DialogueTask(TaskInfo info, ResourceLocation dialogueId) {
+        super(info);
+        this.dialogueId = dialogueId;
+    }
 
     public DialogueTask(JsonObject json) {
         super(json);
         if (json.has("dialogue"))
             this.dialogueId = ResourceLocation.tryParse(json.get("dialogue").getAsString());
+
+        if (dialogueId == null)
+            throw new IllegalArgumentException("Dialogue Task " + taskId + " has no valid target");
+    }
+
+    @Override
+    public ResourceLocation getTypeId() {
+        return TYPE_ID;
     }
 
     @Override

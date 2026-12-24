@@ -2,6 +2,7 @@ package io.github.gcjojo.questslib.quests.tasks;
 
 import com.google.gson.JsonObject;
 import com.mojang.datafixers.util.Either;
+import io.github.gcjojo.questslib.QuestsLib;
 import io.github.gcjojo.questslib.quests.QuestTask;
 import io.github.gcjojo.questslib.quests.enums.LocationTaskType;
 import io.github.gcjojo.questslib.quests.enums.TaskType;
@@ -10,6 +11,9 @@ import lombok.Setter;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -23,8 +27,23 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 @Getter
 public class LocationTask extends QuestTask {
+    public static final ResourceLocation TYPE_ID = QuestsLib.id("location");
+
     Either<ResourceLocation, LocationTagTarget> locationTarget;
     LocationTaskType locationTaskType;
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, LocationTask> STREAM_CODEC = StreamCodec.composite(
+            TaskInfo.STREAM_CODEC, LocationTask::getInfo,
+            LocationTaskType.STREAM_CODEC, LocationTask::getLocationTaskType,
+            ByteBufCodecs.STRING_UTF8, LocationTask::getLocationString,
+            LocationTask::new
+    );
+
+    public LocationTask(TaskInfo info, LocationTaskType type, String location) {
+        super(info);
+        locationTaskType = type;
+        this.locationTarget = parseTarget(locationTaskType, location);
+    }
 
     public LocationTask(JsonObject json) {
         super(json);
@@ -34,16 +53,39 @@ public class LocationTask extends QuestTask {
             locationTaskType = LocationTaskType.fromId(json.get("location_type").getAsString());
 
         if (json.has("location")) {
-            String locationRaw = json.get("location").getAsString();
-            if (locationRaw.startsWith("#")) {
-                ResourceLocation locationId = ResourceLocation.tryParse(locationRaw.split("#")[1]);
-                if (locationTaskType == LocationTaskType.Biome)
-                    locationTarget = Either.right(new LocationTask.LocationTagTarget.BiomeTarget(TagKey.create(Registries.BIOME, locationId)));
-                else if (locationTaskType == LocationTaskType.Structure)
-                    locationTarget = Either.right(new LocationTask.LocationTagTarget.StructureTarget(TagKey.create(Registries.STRUCTURE, locationId)));
-            } else
-                locationTarget = Either.left(ResourceLocation.tryParse(json.get("location").getAsString()));
+            locationTarget = parseTarget(locationTaskType, json.get("location").getAsString());
         }
+
+        if (locationTarget == null)
+            throw new IllegalArgumentException("Location Task " + taskId + " has no valid target");
+    }
+
+    private static Either<ResourceLocation, LocationTagTarget> parseTarget(LocationTaskType type, String location) {
+        if (!location.startsWith("#"))
+            return Either.left(ResourceLocation.parse(location));
+
+        ResourceLocation tagId = ResourceLocation.parse(location.substring(1));
+        return switch (type) {
+            case Biome -> Either.right(new LocationTagTarget.BiomeTarget(TagKey.create(Registries.BIOME, tagId)));
+            case Structure ->
+                    Either.right(new LocationTagTarget.StructureTarget(TagKey.create(Registries.STRUCTURE, tagId)));
+            case None -> null;
+        };
+    }
+
+    @Override
+    public ResourceLocation getTypeId() {
+        return TYPE_ID;
+    }
+
+    public String getLocationString() {
+        return locationTarget.map(
+                ResourceLocation::toString,
+                tag -> "#" + switch (tag) {
+                    case LocationTagTarget.BiomeTarget biome -> biome.value().location();
+                    case LocationTagTarget.StructureTarget structure -> structure.value().location();
+                }
+        );
     }
 
     public boolean locationMatch(ServerLevel level, ResourceLocation location) {

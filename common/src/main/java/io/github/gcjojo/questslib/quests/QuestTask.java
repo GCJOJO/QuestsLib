@@ -4,10 +4,13 @@ import com.google.gson.JsonObject;
 import io.github.gcjojo.questslib.quests.enums.TaskType;
 import io.github.gcjojo.questslib.quests.factory.QuestTaskDataRegistry;
 import io.github.gcjojo.questslib.quests.rewards.QuestReward;
+import io.github.gcjojo.questslib.quests.tasks.TaskInfo;
 import lombok.Getter;
 import lombok.NonNull;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.NotNull;
@@ -22,6 +25,15 @@ public abstract class QuestTask {
     protected Component taskDescription;
     protected List<QuestReward> rewards = new ArrayList<>();
     protected Class<? extends QuestTaskData<? extends QuestTask>> taskDataClass = EmptyQuestTaskData.class;
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, QuestTask> STREAM_CODEC =
+            ResourceLocation.STREAM_CODEC.<RegistryFriendlyByteBuf>cast()
+                    .dispatch(QuestTask::getTypeId, QuestLoader::getTaskStreamCodec);
+
+    protected QuestTask(TaskInfo info) {
+        this(info.id(), info.name(), info.description());
+        this.rewards = new ArrayList<>(info.rewards());
+    }
 
     public QuestTask(ResourceLocation taskId, Component taskName, Component taskDescription) {
         this.taskId = taskId;
@@ -54,6 +66,12 @@ public abstract class QuestTask {
             });
         }
     }
+
+    public TaskInfo getInfo() {
+        return new TaskInfo(taskId, taskName, taskDescription, rewards);
+    }
+
+    public abstract ResourceLocation getTypeId();
 
     public abstract TaskType getTaskType();
 

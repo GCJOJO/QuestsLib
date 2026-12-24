@@ -2,6 +2,9 @@ package io.github.gcjojo.questslib.quests.enums;
 
 import io.github.gcjojo.questslib.QuestsLib;
 import lombok.Getter;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 
 public enum LocationTaskType {
     None("none"),
@@ -9,6 +12,11 @@ public enum LocationTaskType {
     Structure("structure");
 
     private final @Getter String typeString;
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, LocationTaskType> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.STRING_UTF8, LocationTaskType::getTypeString,
+            LocationTaskType::fromId
+    );
 
     LocationTaskType(String typeString) {
         this.typeString = typeString;

@@ -38,9 +38,9 @@ public class PlayerQuestData {
         questData.completionState = QuestCompletionState.fromId(buf.readUtf());
         questData.currentTaskIndex = buf.readInt();
 
+        CompoundTag nbt = buf.readNbt();
         questData.getCurrentTask().ifPresent(task -> {
             questData.currentTaskData = task.getNewTaskData();
-            CompoundTag nbt = buf.readNbt();
             if (nbt != null) {
                 questData.currentTaskData.deserialize(nbt);
             }

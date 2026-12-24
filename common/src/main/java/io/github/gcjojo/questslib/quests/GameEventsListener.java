@@ -5,11 +5,13 @@ import dev.architectury.event.events.common.BlockEvent;
 import dev.architectury.event.events.common.EntityEvent;
 import dev.architectury.event.events.common.LifecycleEvent;
 import dev.architectury.event.events.common.PlayerEvent;
+import dev.architectury.networking.NetworkManager;
 import dev.architectury.utils.value.IntValue;
 import io.github.gcjojo.liblib.api.BlablaLibAPI;
 import io.github.gcjojo.liblib.events.LibLibEvents;
 import io.github.gcjojo.questslib.QuestsLib;
 import io.github.gcjojo.questslib.events.QuestsEvents;
+import io.github.gcjojo.questslib.network.packets.SyncQuests;
 import io.github.gcjojo.questslib.quests.enums.LocationTaskType;
 import io.github.gcjojo.questslib.quests.enums.QuestCompletionState;
 import io.github.gcjojo.questslib.quests.enums.StatTaskType;
@@ -48,7 +50,12 @@ public class GameEventsListener {
         //QuestsManager.loadQuests(serverLevel.getServer());
     }
 
+    public static void sendQuestsToPlayer(ServerPlayer player) {
+        NetworkManager.sendToPlayer(player, new SyncQuests(QuestsManager.getQuests().values().stream().toList()));
+    }
+
     public static void onPlayerJoin(ServerPlayer player) {
+        sendQuestsToPlayer(player);
         QuestsManager.playersData.put(player, QuestsManager.loadPlayerData(player));
     }
 

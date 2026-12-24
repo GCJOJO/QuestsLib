@@ -2,9 +2,12 @@ package io.github.gcjojo.questslib.quests.tasks;
 
 import com.google.gson.JsonObject;
 import io.github.gcjojo.liblib.utils.MathUtils;
+import io.github.gcjojo.questslib.QuestsLib;
 import io.github.gcjojo.questslib.quests.QuestTask;
 import io.github.gcjojo.questslib.quests.enums.TaskType;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 
@@ -12,6 +15,19 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class AnyTask extends CompositeTask {
+    public static final ResourceLocation TYPE_ID = QuestsLib.id("any");
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, AnyTask> STREAM_CODEC = StreamCodec.composite(
+            TaskInfo.STREAM_CODEC, AnyTask::getInfo,
+            SUBTASKS_STREAM_CODEC, AnyTask::getSubtasks,
+            AnyTask::new
+    );
+
+    public AnyTask(TaskInfo info, Map<QuestTask, Boolean> subtasks) {
+        super(info, subtasks);
+        this.taskDataClass = AnyTask.AnyTaskData.class;
+    }
+
     public AnyTask(ResourceLocation taskId, Component taskName, Component taskDescription, Map<QuestTask, Boolean> subtasks) {
         super(taskId, taskName, taskDescription, subtasks);
 
@@ -23,8 +39,13 @@ public class AnyTask extends CompositeTask {
     }
 
     @Override
+    public ResourceLocation getTypeId() {
+        return TYPE_ID;
+    }
+
+    @Override
     public TaskType getTaskType() {
-        return null;
+        return TaskType.Any;
     }
 
     public static class AnyTaskData extends CompositeTaskData<AnyTask> {

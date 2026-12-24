@@ -28,7 +28,7 @@ public class DefaultRewardDisplays {
 
         RewardDisplayRegistry.register(ExperienceReward.class, (screen, reward, maxWidth) ->
                 coloredText(screen, "#7EE07E", Component.translatable(
-                        "questslib.reward." + reward.getType().typeString, reward.getAmount()), maxWidth));
+                        "questslib.reward." + reward.getType().getTypeString(), reward.getAmount()), maxWidth));
 
 
         RewardDisplayRegistry.register(LootTableReward.class, (screen, reward, maxWidth) -> new RewardEntry(screen,

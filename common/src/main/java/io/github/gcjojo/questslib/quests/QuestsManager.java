@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.HashMap;
@@ -103,6 +104,11 @@ public class QuestsManager {
             QuestPlayerSaveData save = new QuestPlayerSaveData();
             save.deserialize(nbt);
             playersData.put(player, save.getQuestData());
+        });
+
+        playersData.keySet().forEach(player -> {
+            if (player instanceof ServerPlayer serverPlayer)
+                GameEventsListener.sendQuestsToPlayer(serverPlayer);
         });
     }
 

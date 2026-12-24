@@ -6,12 +6,15 @@ import io.github.gcjojo.questslib.QuestsLib;
 import io.github.gcjojo.questslib.client.gui.QuestScreen;
 import io.github.gcjojo.questslib.network.packets.OpenQuestsScreen;
 import io.github.gcjojo.questslib.network.packets.SyncQuestProgression;
+import io.github.gcjojo.questslib.network.packets.SyncQuests;
 import io.github.gcjojo.questslib.quests.PlayerQuestData;
+import io.github.gcjojo.questslib.quests.Quest;
 import io.github.gcjojo.questslib.quests.QuestsManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.HashMap;
 import java.util.Map;
 
 public class QuestsClientNetwork {
@@ -31,6 +34,15 @@ public class QuestsClientNetwork {
                 } catch (Exception e) {
                     LibLib.printException("Couldn't receive quest data from server !", e);
                 }
+            });
+        });
+
+        NetworkManager.registerReceiver(NetworkManager.Side.S2C, SyncQuests.TYPE, SyncQuests.STREAM_CODEC, (payload, context) -> {
+            context.queue(() -> {
+                if (Minecraft.getInstance().hasSingleplayerServer()) return;
+                Map<ResourceLocation, Quest> quests = new HashMap<>();
+                payload.quests().forEach(quest -> quests.put(quest.getQuestId(), quest));
+                QuestsManager.setQuests(quests);
             });
         });
     }

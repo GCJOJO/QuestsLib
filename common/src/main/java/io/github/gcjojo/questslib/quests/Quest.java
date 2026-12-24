@@ -3,7 +3,11 @@ package io.github.gcjojo.questslib.quests;
 import com.google.gson.JsonObject;
 import io.github.gcjojo.questslib.quests.rewards.QuestReward;
 import lombok.Getter;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 
@@ -21,6 +25,19 @@ public class Quest {
     protected List<QuestReward> rewards;
 
     protected JsonObject source;
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, Quest> STREAM_CODEC = StreamCodec.composite(
+            ResourceLocation.STREAM_CODEC, Quest::getQuestId,
+            ComponentSerialization.STREAM_CODEC, Quest::getQuestName,
+            ComponentSerialization.STREAM_CODEC, Quest::getQuestDescription,
+            QuestTask.STREAM_CODEC.apply(ByteBufCodecs.list()), Quest::getTasks,
+            QuestReward.STREAM_CODEC.apply(ByteBufCodecs.list()), Quest::getRewards,
+            Quest::new
+    );
+
+    public Quest(ResourceLocation questId, Component questName, Component questDescription, List<QuestTask> tasks, List<QuestReward> rewards) {
+        this(questId, questName, questDescription, Optional.empty(), tasks, rewards);
+    }
 
     public Quest(ResourceLocation questId, Component questName, Component questDescription, Optional<? extends QuestTask> trigger, List<QuestTask> tasks, List<QuestReward> rewards) {
         this.questId = questId;

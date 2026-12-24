@@ -7,7 +7,10 @@ import io.github.gcjojo.questslib.quests.QuestTask;
 import io.github.gcjojo.questslib.quests.enums.TaskType;
 import lombok.Getter;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 
@@ -23,12 +26,19 @@ public abstract class CompositeTask extends QuestTask {
     // False means subtask is optional
     private Map<QuestTask, Boolean> subtasks = new LinkedHashMap<>();
 
+    protected static final StreamCodec<RegistryFriendlyByteBuf, Map<QuestTask, Boolean>> SUBTASKS_STREAM_CODEC =
+            ByteBufCodecs.map(LinkedHashMap::new, QuestTask.STREAM_CODEC, ByteBufCodecs.BOOL);
+
     public CompositeTask(ResourceLocation taskId, Component taskName, Component taskDescription, Map<QuestTask, Boolean> subtasks) {
         super(taskId, taskName, taskDescription);
-
         this.subtasks = subtasks;
 
         //this.taskDataClass = CompositeTaskData.class;
+    }
+
+    protected CompositeTask(TaskInfo info, Map<QuestTask, Boolean> subtasks) {
+        super(info);
+        this.subtasks = subtasks;
     }
 
     public CompositeTask(JsonObject json) {

@@ -2,6 +2,9 @@ package io.github.gcjojo.questslib.quests.enums;
 
 import io.github.gcjojo.questslib.QuestsLib;
 import lombok.Getter;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 
 public enum StatTaskType {
     None("none"),
@@ -10,6 +13,11 @@ public enum StatTaskType {
     PlacedBlocks("placed_blocks"),
     BrokenBlocks("broken_blocks"),
     KilledMobs("killed_mobs");
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, StatTaskType> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.STRING_UTF8, StatTaskType::getTypeString,
+            StatTaskType::fromId
+    );
 
     private final @Getter String typeString;
 

@@ -10,7 +10,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 public record SyncQuestProgression(QuestsManager.PlayerQuestDataMap questDataMap) implements CustomPacketPayload {
-    public static final Type<SyncQuestProgression> TYPE = new Type<>(ResourceLocation.tryBuild(QuestsLib.MOD_ID, "send_quests_data"));
+    public static final Type<SyncQuestProgression> TYPE = new Type<>(QuestsLib.id("send_quests_progression"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, SyncQuestProgression> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.map(size -> new QuestsManager.PlayerQuestDataMap(), ResourceLocation.STREAM_CODEC.cast(), PlayerQuestData.STREAM_CODEC),

@@ -5,6 +5,9 @@ import io.github.gcjojo.questslib.QuestsLib;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -18,8 +21,16 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 
 @Getter
 public class LootTableReward extends QuestReward {
+    public static final ResourceLocation TYPE_ID = QuestsLib.id("loot_table");
+
     public ResourceLocation lootTableId;
     public int maxGivenStacks = -1;
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, LootTableReward> STREAM_CODEC = StreamCodec.composite(
+            ResourceLocation.STREAM_CODEC, LootTableReward::getLootTableId,
+            ByteBufCodecs.VAR_INT, LootTableReward::getMaxGivenStacks,
+            LootTableReward::new
+    );
 
     public LootTableReward(JsonObject json) {
         super(json);
@@ -28,6 +39,20 @@ public class LootTableReward extends QuestReward {
             lootTableId = ResourceLocation.tryParse(json.get("loot_table").getAsString());
         if (json.has("max_given_stacks"))
             maxGivenStacks = json.get("max_given_stacks").getAsInt();
+
+        if (lootTableId == null)
+            throw new IllegalArgumentException("Loot Table reward has no valid item");
+    }
+
+    protected LootTableReward(ResourceLocation lootTableId, int maxGivenStacks) {
+        super(new JsonObject());
+        this.lootTableId = lootTableId;
+        this.maxGivenStacks = maxGivenStacks;
+    }
+
+    @Override
+    public ResourceLocation getTypeId() {
+        return TYPE_ID;
     }
 
     @Override

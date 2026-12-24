@@ -6,7 +6,9 @@ import io.github.gcjojo.questslib.quests.factory.QuestRewardFactory;
 import io.github.gcjojo.questslib.quests.factory.QuestTaskDataRegistry;
 import io.github.gcjojo.questslib.quests.rewards.*;
 import io.github.gcjojo.questslib.quests.tasks.*;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
@@ -19,6 +21,8 @@ public class QuestLoader extends SimpleJsonResourceReloadListener {
 
     private static final Map<ResourceLocation, Class<? extends QuestTask>> questTaskClasses = new HashMap<>();
     private static final Map<ResourceLocation, QuestRewardFactory<? extends QuestReward>> questRewardFactories = new HashMap<>();
+    private static final Map<ResourceLocation, StreamCodec<RegistryFriendlyByteBuf, ? extends QuestTask>> taskStreamCodecs = new HashMap<>();
+    private static final Map<ResourceLocation, StreamCodec<RegistryFriendlyByteBuf, ? extends QuestReward>> rewardStreamCodecs = new HashMap<>();
 
     private static final Gson GSON = new GsonBuilder().create();
 
@@ -27,12 +31,12 @@ public class QuestLoader extends SimpleJsonResourceReloadListener {
     }
 
     public static void registerDefaultTaskClasses() {
-        registerTaskClass(QuestsLib.id("stat"), StatTask.class);
-        registerTaskClass(QuestsLib.id("location"), LocationTask.class);
-        registerTaskClass(QuestsLib.id("any"), AnyTask.class);
-        registerTaskClass(QuestsLib.id("all"), AllTask.class);
-        registerTaskClass(QuestsLib.id("manual"), ManualTask.class);
-        registerTaskClass(QuestsLib.id("dialogue"), DialogueTask.class);
+        registerTaskClass(StatTask.TYPE_ID, StatTask.class, StatTask.STREAM_CODEC);
+        registerTaskClass(LocationTask.TYPE_ID, LocationTask.class, LocationTask.STREAM_CODEC);
+        registerTaskClass(AnyTask.TYPE_ID, AnyTask.class, AnyTask.STREAM_CODEC);
+        registerTaskClass(AllTask.TYPE_ID, AllTask.class, AllTask.STREAM_CODEC);
+        registerTaskClass(ManualTask.TYPE_ID, ManualTask.class, ManualTask.STREAM_CODEC);
+        registerTaskClass(DialogueTask.TYPE_ID, DialogueTask.class, DialogueTask.STREAM_CODEC);
 
         QuestTaskDataRegistry.register(StatTask.class, StatTask.StatTaskData::new);
         QuestTaskDataRegistry.register(LocationTask.class, LocationTask.LocationTaskData::new);
@@ -43,18 +47,22 @@ public class QuestLoader extends SimpleJsonResourceReloadListener {
     }
 
     public static void registerDefaultRewards() {
-        registerReward(QuestsLib.id("item"), ItemReward::new);
-        registerReward(QuestsLib.id("experience"), ExperienceReward::new);
-        registerReward(QuestsLib.id("loot_table"), LootTableReward::new);
-        registerReward(QuestsLib.id("start_quest"), StartQuestReward::new);
+        registerReward(ItemReward.TYPE_ID, ItemReward::new, ItemReward.STREAM_CODEC);
+        registerReward(ExperienceReward.TYPE_ID, ExperienceReward::new, ExperienceReward.STREAM_CODEC);
+        registerReward(LootTableReward.TYPE_ID, LootTableReward::new, LootTableReward.STREAM_CODEC);
+        registerReward(StartQuestReward.TYPE_ID, StartQuestReward::new, StartQuestReward.STREAM_CODEC);
     }
 
-    public static <T extends QuestTask> void registerTaskClass(ResourceLocation taskName, Class<? extends QuestTask> taskClass) {
-        questTaskClasses.putIfAbsent(taskName, taskClass);
+    public static <T extends QuestTask> void registerTaskClass(ResourceLocation taskId, Class<? extends QuestTask> taskClass,
+                                                               StreamCodec<RegistryFriendlyByteBuf, T> streamCodec) {
+        questTaskClasses.putIfAbsent(taskId, taskClass);
+        taskStreamCodecs.putIfAbsent(taskId, streamCodec);
     }
 
-    public static <T extends QuestReward> void registerReward(ResourceLocation rewardId, QuestRewardFactory<? extends QuestReward> factory) {
+    public static <T extends QuestReward> void registerReward(ResourceLocation rewardId, QuestRewardFactory<? extends QuestReward> factory,
+                                                              StreamCodec<RegistryFriendlyByteBuf, T> streamCodec) {
         questRewardFactories.putIfAbsent(rewardId, factory);
+        rewardStreamCodecs.putIfAbsent(rewardId, streamCodec);
     }
 
     public static Set<ResourceLocation> getTaskTypes() {
@@ -146,7 +154,12 @@ public class QuestLoader extends SimpleJsonResourceReloadListener {
 
     public static Optional<QuestReward> constructReward(ResourceLocation rewardId, JsonObject json) {
         if (!questRewardFactories.containsKey(rewardId)) return Optional.empty();
-        return Optional.ofNullable(questRewardFactories.get(rewardId).create(json));
+        try {
+            return Optional.ofNullable(questRewardFactories.get(rewardId).create(json));
+        } catch (RuntimeException e) {
+            QuestsLib.getLogger().error("Unable to create reward {}\n{}", rewardId, e.toString());
+            return Optional.empty();
+        }
     }
 
     @Override
@@ -169,5 +182,19 @@ public class QuestLoader extends SimpleJsonResourceReloadListener {
                 });
 
         QuestsManager.reloadQuests(merged);
+    }
+
+    public static StreamCodec<RegistryFriendlyByteBuf, ? extends QuestTask> getTaskStreamCodec(ResourceLocation taskId) {
+        var streamCodec = taskStreamCodecs.get(taskId);
+        if (streamCodec == null)
+            throw new IllegalArgumentException("No stream codec registered for task : " + taskId);
+        return streamCodec;
+    }
+
+    public static StreamCodec<RegistryFriendlyByteBuf, ? extends QuestReward> getRewardStreamCodec(ResourceLocation rewardId) {
+        var streamCodec = rewardStreamCodecs.get(rewardId);
+        if (streamCodec == null)
+            throw new IllegalArgumentException("No stream codec registered for reward : " + rewardId);
+        return streamCodec;
     }
 }

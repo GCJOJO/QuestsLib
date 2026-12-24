@@ -1,15 +1,35 @@
 package io.github.gcjojo.questslib.quests.tasks;
 
 import com.google.gson.JsonObject;
+import io.github.gcjojo.questslib.QuestsLib;
 import io.github.gcjojo.questslib.quests.QuestTask;
 import io.github.gcjojo.questslib.quests.enums.TaskType;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 
 // Does nothing by itself, needs a command to change it's state
 public class ManualTask extends QuestTask {
+    public static final ResourceLocation TYPE_ID = QuestsLib.id("manual");
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, ManualTask> STREAM_CODEC = StreamCodec.composite(
+            TaskInfo.STREAM_CODEC, ManualTask::getInfo,
+            ManualTask::new
+    );
+
+    public ManualTask(TaskInfo info) {
+        super(info);
+    }
+
     public ManualTask(JsonObject json) {
         super(json);
+    }
+
+    @Override
+    public ResourceLocation getTypeId() {
+        return TYPE_ID;
     }
 
     @Override
