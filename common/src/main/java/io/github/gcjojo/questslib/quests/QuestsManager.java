@@ -3,6 +3,7 @@ package io.github.gcjojo.questslib.quests;
 import io.github.gcjojo.liblib.LibLib;
 import io.github.gcjojo.questslib.QuestPlayerSaveData;
 import io.github.gcjojo.questslib.QuestsLib;
+import io.github.gcjojo.questslib.network.QuestSync;
 import io.github.gcjojo.questslib.quests.enums.QuestCompletionState;
 import lombok.Getter;
 import lombok.Setter;
@@ -41,10 +42,6 @@ public class QuestsManager {
         return playersData.get(player);
     }
 
-    public static void setPlayerQuests(Player player, PlayerQuestDataMap dataMap) {
-        playersData.put(player, dataMap);
-    }
-
     public static PlayerQuestDataMap getPlayerQuestsByState(Player player, QuestCompletionState state) {
         PlayerQuestDataMap quests = new PlayerQuestDataMap();
         getPlayerQuests(player).entrySet().stream()
@@ -65,7 +62,10 @@ public class QuestsManager {
     }
 
     public static void startQuest(Player player, ResourceLocation questId) {
-        getPlayerQuestData(player, questId).ifPresent(playerQuestData -> playerQuestData.setCompletionState(QuestCompletionState.Started));
+        getPlayerQuestData(player, questId).ifPresent(playerQuestData -> {
+            playerQuestData.setCompletionState(QuestCompletionState.Started);
+            QuestSync.sendQuest(player, playerQuestData);
+        });
     }
 
     public static Optional<Quest> getQuest(ResourceLocation questId) {
@@ -107,8 +107,10 @@ public class QuestsManager {
         });
 
         playersData.keySet().forEach(player -> {
-            if (player instanceof ServerPlayer serverPlayer)
+            if (player instanceof ServerPlayer serverPlayer) {
                 GameEventsListener.sendQuestsToPlayer(serverPlayer);
+                QuestSync.sendAll(serverPlayer);
+            }
         });
     }
 

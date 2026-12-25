@@ -11,6 +11,7 @@ import io.github.gcjojo.liblib.api.BlablaLibAPI;
 import io.github.gcjojo.liblib.events.LibLibEvents;
 import io.github.gcjojo.questslib.QuestsLib;
 import io.github.gcjojo.questslib.events.QuestsEvents;
+import io.github.gcjojo.questslib.network.QuestSync;
 import io.github.gcjojo.questslib.network.packets.SyncQuests;
 import io.github.gcjojo.questslib.quests.enums.LocationTaskType;
 import io.github.gcjojo.questslib.quests.enums.QuestCompletionState;
@@ -57,6 +58,7 @@ public class GameEventsListener {
     public static void onPlayerJoin(ServerPlayer player) {
         sendQuestsToPlayer(player);
         QuestsManager.playersData.put(player, QuestsManager.loadPlayerData(player));
+        QuestSync.sendAll(player);
     }
 
     public static void onPlayerLeave(ServerPlayer player) {
@@ -70,13 +72,6 @@ public class GameEventsListener {
         PlayerEvent.PLAYER_JOIN.register(GameEventsListener::onPlayerJoin);
         PlayerEvent.PLAYER_QUIT.register(GameEventsListener::onPlayerLeave);
 
-        PlayerEvent.PICKUP_ITEM_PRE.register(((player, entity, stack) ->
-        {
-            PICKUP_STACKS.put(player.getUUID(), stack.copy());
-            return EventResult.pass();
-        }));
-
-        PlayerEvent.PICKUP_ITEM_POST.register(GameEventsListener::onPlayerPickupItem);
         LibLibEvents.PLAYER_INVENTORY_CHANGED.register(GameEventsListener::onPlayerInventoryChanged);
         PlayerEvent.CRAFT_ITEM.register(GameEventsListener::onPlayerCraftItem);
         BlockEvent.BREAK.register(GameEventsListener::onPlayerBreakBlock);
@@ -107,7 +102,9 @@ public class GameEventsListener {
         if (task == null) return;
 
         QuestTask.QuestTaskData<? extends QuestTask> taskData = questData.getCurrentTaskData();
+        CompoundTag before = taskData.serialize();
         updateTaskData(player, task, taskData, updateCheck, update);
+        if (before.equals(taskData.serialize()) && !questData.checkTaskProgression()) return;
 
         onTaskUpdate(player, questId, task.getTaskId(), questData);
     }
@@ -143,6 +140,8 @@ public class GameEventsListener {
                 QuestsManager.getQuest(questId).ifPresent(quest -> quest.rewardPlayer(player));
             }
         }
+
+        QuestSync.sendQuest(player, questData);
     }
 
     public static void onStatTaskUpdate(Player player, PlayerQuestData questData, ResourceLocation targetId, int amount, StatTaskType type) {
@@ -169,6 +168,8 @@ public class GameEventsListener {
     }
 
     public static void onPlayerInventoryChanged(Player player, Map<ResourceLocation, Integer> inventoryDifference) {
+        if (!QuestsManager.playersData.containsKey(player)) return;
+
         QuestsManager.PlayerQuestDataMap dataMap = QuestsManager.playersData.get(player);
 
         Map.copyOf(dataMap).forEach((questId, questData) -> {

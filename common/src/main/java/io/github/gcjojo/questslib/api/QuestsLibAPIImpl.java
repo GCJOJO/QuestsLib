@@ -2,6 +2,7 @@ package io.github.gcjojo.questslib.api;
 
 import io.github.gcjojo.liblib.api.QuestsLibAPI;
 import io.github.gcjojo.questslib.events.QuestsEvents;
+import io.github.gcjojo.questslib.network.QuestSync;
 import io.github.gcjojo.questslib.quests.GameEventsListener;
 import io.github.gcjojo.questslib.quests.PlayerQuestData;
 import io.github.gcjojo.questslib.quests.Quest;
@@ -29,6 +30,7 @@ public class QuestsLibAPIImpl extends QuestsLibAPI {
         AtomicBoolean hasSetState = new AtomicBoolean(false);
         QuestsManager.getPlayerQuestData(player, questId).ifPresent(questData -> {
             questData.setCompletionState(state);
+            QuestSync.sendQuest(player, questData);
             hasSetState.set(true);
             if (state == QuestCompletionState.Completed)
                 QuestsEvents.QUEST_COMPLETED.invoker().questCompleted(player, questId);

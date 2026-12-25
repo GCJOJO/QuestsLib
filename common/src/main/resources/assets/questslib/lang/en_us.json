@@ -6,5 +6,12 @@
   "questslib.reward.points": "+%s XP",
   "questslib.reward.levels": "+%s levels",
   "questslib.reward.loot_table": "Random loot",
-  "questslib.reward.start_quest": "New quest: %s"
+  "questslib.reward.start_quest": "New quest: %s",
+  "gui.questsoverlay.step": "Step %s/%s",
+  "gui.questsoverlay.completed": "Quest completed",
+  "gui.questsscreen.track": "Track",
+  "gui.questsscreen.tracked": "Tracked",
+  "key.categories.questslib": "Quests Lib",
+  "key.questslib.open_quests": "Open quests",
+  "key.questslib.toggle_overlay": "Toggle quest overlay"
 }

@@ -6,6 +6,7 @@ import io.github.gcjojo.liblib.client.gui.elements.GuiProgressBar;
 import io.github.gcjojo.liblib.client.gui.elements.GuiRichText;
 import io.github.gcjojo.questslib.quests.QuestTask;
 import io.github.gcjojo.questslib.quests.tasks.CompositeTask;
+import io.github.gcjojo.questslib.quests.tasks.StatTask;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec2;
 import org.jetbrains.annotations.Nullable;
@@ -29,8 +30,13 @@ public class TaskEntry extends GuiBoxContainer {
         };
 
         String prefix = state == State.DONE ? "✔ " : "- ";
+        String counter = "";
+        if (state == State.CURRENT && task instanceof StatTask statTask && data instanceof StatTask.StatTaskData statData) {
+            counter = String.format(" %d/%d", Math.clamp(statData.getAmount(), 0, statTask.getAmount()), statTask.getAmount());
+        }
         GuiRichText name = new GuiRichText(screen, Component.literal(
-                String.format("[color value=%s]%s%s[/color]", color, prefix, task.getTaskName().getString())));
+                String.format("[color value=%s]%s%s%s[/color]", color, prefix, task.getTaskName().getString(), counter)));
+
         name.setTextWidth(entryWidth);
         addChild(name);
 

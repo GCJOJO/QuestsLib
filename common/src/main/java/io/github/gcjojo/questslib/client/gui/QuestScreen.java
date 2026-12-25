@@ -3,13 +3,13 @@ package io.github.gcjojo.questslib.client.gui;
 import io.github.gcjojo.liblib.client.gui.GuiScreen;
 import io.github.gcjojo.liblib.client.gui.elements.*;
 import io.github.gcjojo.liblib.math.Color;
+import io.github.gcjojo.questslib.client.ClientQuestData;
 import io.github.gcjojo.questslib.client.gui.elements.TaskEntry;
 import io.github.gcjojo.questslib.client.gui.rewards.RewardDisplayRegistry;
 import io.github.gcjojo.questslib.quests.PlayerQuestData;
 import io.github.gcjojo.questslib.quests.Quest;
 import io.github.gcjojo.questslib.quests.QuestsManager;
 import io.github.gcjojo.questslib.quests.enums.QuestCompletionState;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec2;
 import org.jetbrains.annotations.Nullable;
@@ -155,6 +155,18 @@ public class QuestScreen extends GuiScreen {
 
         int entryWidth = (int) viewingQuestContainer.getWidth();
 
+        if (questData.getCompletionState() == QuestCompletionState.Started) {
+            boolean tracked = ClientQuestData.isTracked(quest.getQuestId());
+            GuiButton trackButton = new GuiButton(this, Component.translatable(tracked ? "gui.questsscreen.tracked" : "gui.questsscreen.track"), () -> {
+                ClientQuestData.track(quest.getQuestId());
+                onQuestButton(quest, questData);
+            });
+            trackButton.setWidth(TAB_WIDTH);
+            trackButton.setHeight(BUTTON_HEIGHT);
+            trackButton.setDrawOffset(new Vec2(trackButton.getWidth() * 0.5f, trackButton.getHeight() * 0.5f));
+            viewingQuestContainer.addChild(trackButton);
+        }
+
         boolean completed = questData.getCompletionState() == QuestCompletionState.Completed;
 
         for (int i = 0; i < quest.getTaskAmount(); i++) {
@@ -186,6 +198,7 @@ public class QuestScreen extends GuiScreen {
     private void addTab(String translationKey, QuestCompletionState state) {
         GuiButton tab = new GuiButton(this, Component.translatable(translationKey), () -> {
             selectedTab = state;
+            selectedQuest = null;
             refreshQuestList();
         });
 
@@ -200,7 +213,7 @@ public class QuestScreen extends GuiScreen {
         questsContainer.setSliderValue(0.0f);
         questsContainer.setChildrenOffset(0.0f);
 
-        QuestsManager.getPlayerQuestsByState(Minecraft.getInstance().player, selectedTab)
+        ClientQuestData.getQuestsByState(selectedTab)
                 .forEach((questId, questData) -> QuestsManager.getQuest(questId)
                         .ifPresent(quest -> addQuestToContainer(quest, questData)));
 

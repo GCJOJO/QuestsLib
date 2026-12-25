@@ -9,8 +9,8 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.architectury.networking.NetworkManager;
+import io.github.gcjojo.questslib.network.QuestSync;
 import io.github.gcjojo.questslib.network.packets.OpenQuestsScreen;
-import io.github.gcjojo.questslib.network.packets.SyncQuestProgression;
 import io.github.gcjojo.questslib.quests.PlayerQuestData;
 import io.github.gcjojo.questslib.quests.QuestsManager;
 import io.github.gcjojo.questslib.quests.enums.QuestCompletionState;
@@ -74,10 +74,6 @@ public class QuestCommand {
     public static int openQuestsScreen(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
 
-
-        QuestsManager.PlayerQuestDataMap playerQuestDataMap = QuestsManager.getPlayerQuests(player);
-
-        NetworkManager.sendToPlayer(player, new SyncQuestProgression(playerQuestDataMap));
         NetworkManager.sendToPlayer(player, new OpenQuestsScreen());
         return Command.SINGLE_SUCCESS;
     }
@@ -115,13 +111,17 @@ public class QuestCommand {
         ServerPlayer player = context.getSource().getPlayerOrException();
         ResourceLocation questId = ResourceLocationArgument.getId(context, "quest");
         QuestCompletionState newState = QuestCompletionState.fromId(StringArgumentType.getString(context, "state"));
-        QuestsManager.getPlayerQuestData(player, questId).ifPresent(quest -> quest.setCompletionState(newState));
+        QuestsManager.getPlayerQuestData(player, questId).ifPresent(quest -> {
+            quest.setCompletionState(newState);
+            QuestSync.sendQuest(player, quest);
+        });
         return Command.SINGLE_SUCCESS;
     }
 
     public static int resetQuestState(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
         QuestsManager.getPlayerQuests(player).clear();
+        QuestSync.sendAll(player);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -130,7 +130,10 @@ public class QuestCommand {
         ResourceLocation questId = ResourceLocationArgument.getId(context, "quest");
         ResourceLocation taskId = ResourceLocationArgument.getId(context, "task");
 
-        QuestsManager.getPlayerQuestData(player, questId).ifPresent(quest -> quest.setCurrentTask(taskId));
+        QuestsManager.getPlayerQuestData(player, questId).ifPresent(quest -> {
+            quest.setCurrentTask(taskId);
+            QuestSync.sendQuest(player, quest);
+        });
         return Command.SINGLE_SUCCESS;
     }
 

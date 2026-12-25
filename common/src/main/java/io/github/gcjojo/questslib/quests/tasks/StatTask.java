@@ -101,6 +101,7 @@ public class StatTask extends QuestTask {
         return null;
     }
 
+    @Getter
     public static class StatTaskData extends QuestTaskData<StatTask> {
         private int amount = 0;
 
@@ -109,7 +110,7 @@ public class StatTask extends QuestTask {
         }
 
         public void addAmount(int amount) {
-            this.amount += amount;
+            this.amount = Math.max(0, this.amount + amount);
         }
 
         @Override
