@@ -16,8 +16,8 @@ import org.jetbrains.annotations.Nullable;
 
 public class QuestScreen extends GuiScreen {
     static final int SCREEN_MARGIN = 10;
-    static final int MAX_PANEL_WIDTH = 440;
-    static final int MAX_PANEL_HEIGHT = 240;
+    //static final int MAX_PANEL_WIDTH = 440;
+    //static final int MAX_PANEL_HEIGHT = 240;
     static final float LIST_WIDTH_RATIO = 0.38f;
     static final int BUTTON_HEIGHT = 20;
     static final int HEADER_PADDING = 2;
@@ -77,8 +77,10 @@ public class QuestScreen extends GuiScreen {
         super.init();
         clearElements();
 
-        int panelWidth = Math.min(width - 2 * SCREEN_MARGIN, MAX_PANEL_WIDTH);
-        int panelHeight = Math.min(height - 2 * SCREEN_MARGIN, MAX_PANEL_HEIGHT);
+        //int panelWidth = Math.min(width - 2 * SCREEN_MARGIN, MAX_PANEL_WIDTH);
+        //int panelHeight = Math.min(height - 2 * SCREEN_MARGIN, MAX_PANEL_HEIGHT);
+        int panelWidth = width - 2 * SCREEN_MARGIN;
+        int panelHeight = height - 2 * SCREEN_MARGIN;
         int panelX = (width - panelWidth) / 2;
         int panelY = (height - panelHeight) / 2;
 
