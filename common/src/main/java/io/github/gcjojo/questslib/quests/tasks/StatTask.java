@@ -110,7 +110,8 @@ public class StatTask extends QuestTask {
         }
 
         public void addAmount(int amount) {
-            this.amount = Math.max(0, this.amount + amount);
+            // Can go negative: dropping items owned before the task must not count when picked up again
+            this.amount += amount;
         }
 
         @Override

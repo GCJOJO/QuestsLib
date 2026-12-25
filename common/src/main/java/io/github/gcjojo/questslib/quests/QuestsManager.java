@@ -3,6 +3,7 @@ package io.github.gcjojo.questslib.quests;
 import io.github.gcjojo.liblib.LibLib;
 import io.github.gcjojo.questslib.QuestPlayerSaveData;
 import io.github.gcjojo.questslib.QuestsLib;
+import io.github.gcjojo.questslib.events.GameEventsListener;
 import io.github.gcjojo.questslib.network.QuestSync;
 import io.github.gcjojo.questslib.quests.enums.QuestCompletionState;
 import lombok.Getter;

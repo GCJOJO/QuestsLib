@@ -1,4 +1,4 @@
-package io.github.gcjojo.questslib.quests;
+package io.github.gcjojo.questslib.events;
 
 import dev.architectury.event.EventResult;
 import dev.architectury.event.events.common.BlockEvent;
@@ -10,9 +10,12 @@ import dev.architectury.utils.value.IntValue;
 import io.github.gcjojo.liblib.api.BlablaLibAPI;
 import io.github.gcjojo.liblib.events.LibLibEvents;
 import io.github.gcjojo.questslib.QuestsLib;
-import io.github.gcjojo.questslib.events.QuestsEvents;
 import io.github.gcjojo.questslib.network.QuestSync;
 import io.github.gcjojo.questslib.network.packets.SyncQuests;
+import io.github.gcjojo.questslib.quests.PlayerQuestData;
+import io.github.gcjojo.questslib.quests.Quest;
+import io.github.gcjojo.questslib.quests.QuestTask;
+import io.github.gcjojo.questslib.quests.QuestsManager;
 import io.github.gcjojo.questslib.quests.enums.LocationTaskType;
 import io.github.gcjojo.questslib.quests.enums.QuestCompletionState;
 import io.github.gcjojo.questslib.quests.enums.StatTaskType;
@@ -22,7 +25,6 @@ import io.github.gcjojo.questslib.quests.tasks.DialogueTask;
 import io.github.gcjojo.questslib.quests.tasks.LocationTask;
 import io.github.gcjojo.questslib.quests.tasks.StatTask;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -32,20 +34,14 @@ import net.minecraft.world.Container;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 public class GameEventsListener {
-
-    private static final Map<UUID, ItemStack> PICKUP_STACKS = new ConcurrentHashMap<UUID, ItemStack>();
 
     public static void onServerLevelLoad(ServerLevel serverLevel) {
         //QuestsManager.loadQuests(serverLevel.getServer());
@@ -177,26 +173,6 @@ public class GameEventsListener {
         });
     }
 
-    public static void onPlayerPickupItem(Player player, ItemEntity itemEntity, ItemStack remaining) {
-        if (!QuestsManager.playersData.containsKey(player)) return;
-
-        ItemStack stack = PICKUP_STACKS.remove(player.getUUID());
-        if (stack == null) return;
-
-        QuestsManager.PlayerQuestDataMap dataMap = QuestsManager.playersData.get(player);
-        ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        int pickedAmount = stack.getCount() - remaining.getCount();
-
-        if (pickedAmount <= 0) return;
-
-        Map.copyOf(dataMap).forEach((questId, questData) -> {
-            //if (isStackUsedForQuest(stack, player, questId)) return;
-            onStatTaskUpdate(player, questData, itemId, pickedAmount, StatTaskType.Item);
-            //markStackAsUsedForQuest(stack, player, questId);
-        });
-        return;
-    }
-
     public static void onPlayerCraftItem(Player player, ItemStack stack, Container inventory) {
         if (!QuestsManager.playersData.containsKey(player)) return;
 
@@ -204,9 +180,7 @@ public class GameEventsListener {
         ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
         int stackAmount = stack.getCount();
         Map.copyOf(dataMap).forEach((questId, questData) -> {
-            //if (isStackUsedForQuest(stack, player, questId)) return;
             onStatTaskUpdate(player, questData, itemId, stackAmount, StatTaskType.Craft);
-            //markStackAsUsedForQuest(stack, player, questId);
         });
     }
 
@@ -268,25 +242,6 @@ public class GameEventsListener {
 
         QuestsManager.PlayerQuestDataMap dataMap = QuestsManager.playersData.get(player);
         Map.copyOf(dataMap).forEach((questId, questData) -> onDialogueTaskUpdated(player, questData, dialogueId));
-    }
-
-    public static void markStackAsUsedForQuest(ItemStack stack, Player player, ResourceLocation questId) {
-        CompoundTag nbt = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        if (!nbt.contains("Quests"))
-            nbt.put("Quests", new CompoundTag());
-
-
-        if (!nbt.getCompound("Quests").contains(player.getStringUUID()))
-            nbt.getCompound("Quests").put(player.getStringUUID(), new CompoundTag());
-
-        nbt.getCompound("Quests").getCompound(player.getStringUUID()).put(questId.toString(), new CompoundTag());
-        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(nbt));
-    }
-
-    public static boolean isStackUsedForQuest(ItemStack stack, Player player, ResourceLocation questId) {
-        CompoundTag nbt = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        return nbt.contains("Quests") && nbt.getCompound("Quests").contains(player.getStringUUID()) &&
-                nbt.getCompound("Quests").getCompound(player.getStringUUID()).contains(questId.toString());
     }
 
     public static boolean checkStatTask(QuestTask task, ResourceLocation targetId, StatTaskType type) {

@@ -1,9 +1,9 @@
 package io.github.gcjojo.questslib.api;
 
 import io.github.gcjojo.liblib.api.QuestsLibAPI;
+import io.github.gcjojo.questslib.events.GameEventsListener;
 import io.github.gcjojo.questslib.events.QuestsEvents;
 import io.github.gcjojo.questslib.network.QuestSync;
-import io.github.gcjojo.questslib.quests.GameEventsListener;
 import io.github.gcjojo.questslib.quests.PlayerQuestData;
 import io.github.gcjojo.questslib.quests.Quest;
 import io.github.gcjojo.questslib.quests.QuestsManager;
