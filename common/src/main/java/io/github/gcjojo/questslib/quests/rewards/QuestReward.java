@@ -1,7 +1,7 @@
 package io.github.gcjojo.questslib.quests.rewards;
 
 import com.google.gson.JsonObject;
-import io.github.gcjojo.questslib.quests.QuestLoader;
+import io.github.gcjojo.questslib.quests.serialization.QuestLoader;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;

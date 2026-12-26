@@ -3,14 +3,10 @@ package io.github.gcjojo.questslib.editor;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import io.github.gcjojo.questslib.QuestsLib;
-import io.github.gcjojo.questslib.quests.QuestLoader;
+import io.github.gcjojo.questslib.quests.serialization.QuestLoader;
 import net.minecraft.resources.ResourceLocation;
 
-import java.util.Collection;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.TreeSet;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**

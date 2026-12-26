@@ -1,7 +1,10 @@
-package io.github.gcjojo.questslib.quests;
+package io.github.gcjojo.questslib.quests.serialization;
 
 import com.google.gson.*;
 import io.github.gcjojo.questslib.QuestsLib;
+import io.github.gcjojo.questslib.quests.Quest;
+import io.github.gcjojo.questslib.quests.QuestTask;
+import io.github.gcjojo.questslib.quests.QuestsManager;
 import io.github.gcjojo.questslib.quests.factory.QuestRewardFactory;
 import io.github.gcjojo.questslib.quests.factory.QuestTaskDataRegistry;
 import io.github.gcjojo.questslib.quests.rewards.*;
@@ -91,12 +94,6 @@ public class QuestLoader extends SimpleJsonResourceReloadListener {
         else
             questDescription = Component.empty();
 
-        Optional<? extends QuestTask> trigger = Optional.empty();
-        if (json.has("trigger")) {
-            JsonObject triggerJson = json.getAsJsonObject("trigger");
-            trigger = constructTask(triggerJson);
-        }
-
         List<QuestTask> tasks = new ArrayList<>();
 
         if (json.has("tasks")) {
@@ -118,7 +115,7 @@ public class QuestLoader extends SimpleJsonResourceReloadListener {
                 constructReward(rewardId, rewardData).ifPresent(rewards::add);
             });
         }
-        Quest quest = new Quest(questId, questName, questDescription, trigger, tasks, rewards);
+        Quest quest = new Quest(questId, questName, questDescription, tasks, rewards);
         quest.source = json.deepCopy();
         return Optional.of(quest);
     }
@@ -172,7 +169,7 @@ public class QuestLoader extends SimpleJsonResourceReloadListener {
                     try {
                         JsonArray json = (JsonArray) entry.getValue();
                         json.forEach(questJson -> loadQuest(questJson.getAsJsonObject()).ifPresent(quest -> {
-                            Quest previous = merged.put(quest.questId, quest);
+                            Quest previous = merged.put(quest.getQuestId(), quest);
                             if (previous != null)
                                 QuestsLib.getLogger().warn("WARNING IN FILE {} : Quest {} has already been defined.", entry.getKey(), quest.getQuestId());
                         }));

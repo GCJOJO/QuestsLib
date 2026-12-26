@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import io.github.gcjojo.questslib.quests.enums.TaskType;
 import io.github.gcjojo.questslib.quests.factory.QuestTaskDataRegistry;
 import io.github.gcjojo.questslib.quests.rewards.QuestReward;
+import io.github.gcjojo.questslib.quests.serialization.QuestLoader;
 import io.github.gcjojo.questslib.quests.tasks.TaskInfo;
 import lombok.Getter;
 import lombok.NonNull;
