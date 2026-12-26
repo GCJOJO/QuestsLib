@@ -75,11 +75,6 @@ public class LootTableReward extends QuestReward {
         if (maxGivenStacks >= 1)
             givenItems = new ObjectArrayList<>(givenItems.stream().limit(maxGivenStacks).toList());
 
-        givenItems.forEach(stack -> {
-            if (playerInv.getFreeSlot() == -1)
-                player.drop(stack, false);
-            else
-                playerInv.add(stack);
-        });
+        givenItems.forEach(playerInv::placeItemBackInInventory);
     }
 }

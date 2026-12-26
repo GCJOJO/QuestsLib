@@ -63,10 +63,7 @@ public class ItemReward extends QuestReward {
             if (item == null) return;
 
             ItemStack stack = new ItemStack(item, amount);
-            if (playerInv.getFreeSlot() == -1)
-                player.drop(stack, false);
-            else
-                playerInv.add(stack);
+            playerInv.placeItemBackInInventory(stack);
         });
     }
 }
