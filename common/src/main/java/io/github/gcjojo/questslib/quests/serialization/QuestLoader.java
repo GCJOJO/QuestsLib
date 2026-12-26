@@ -144,7 +144,7 @@ public class QuestLoader extends SimpleJsonResourceReloadListener {
             return Optional.of(task);
         } catch (InstantiationException | IllegalAccessException | NoSuchMethodException |
                  InvocationTargetException e) {
-            QuestsLib.printException(String.format("Unable to create task %s.", taskType), e);
+            QuestsLib.printException(String.format("Unable to create task %s", taskType), e);
             return Optional.empty();
         }
     }

@@ -23,7 +23,7 @@ public final class QuestsLib {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public static void printException(String message, Throwable e) {
-        QuestsLib.getLogger().error("{}\nError : {}", message, e.toString());
+        QuestsLib.getLogger().error(message, e);
         Arrays.stream(e.getStackTrace()).forEach(stackTraceElement -> QuestsLib.getLogger().error(stackTraceElement.toString()));
     }
 

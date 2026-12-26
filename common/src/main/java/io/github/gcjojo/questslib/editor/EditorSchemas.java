@@ -46,7 +46,7 @@ public final class EditorSchemas {
                 EditorField.select("stat_type", "Type", statTypes).required().defaultValue("item"),
                 EditorField.registryBy("target", "Target", "stat_type",
                         Map.of("placed_blocks", GameDataset.BLOCKS, "broken_blocks", GameDataset.BLOCKS, "killed_mobs", GameDataset.ENTITIES),
-                        GameDataset.ITEMS).required().defaultValue("minecraft:dirt"),
+                        GameDataset.ITEMS).required().allowTags().defaultValue("minecraft:dirt"),
                 EditorField.number("amount", "Amount").range(1, null).defaultValue(1));
 
         Map<String, String> locationTypes = new LinkedHashMap<>();
@@ -56,7 +56,7 @@ public final class EditorSchemas {
         registerTask(id("location"), "Location Task",
                 EditorField.select("location_type", "Type", locationTypes).required().defaultValue("biome"),
                 EditorField.registryBy("location", "Location", "location_type",
-                        Map.of("structure", GameDataset.STRUCTURES), GameDataset.BIOMES).required().defaultValue("minecraft:jungle"));
+                        Map.of("structure", GameDataset.STRUCTURES), GameDataset.BIOMES).required().allowTags().defaultValue("minecraft:jungle"));
 
         registerTask(id("any"), "Any of...", EditorField.taskList("subtasks", "Subtasks").required());
         registerTask(id("all"), "All of...", EditorField.taskList("subtasks", "Subtasks").required());

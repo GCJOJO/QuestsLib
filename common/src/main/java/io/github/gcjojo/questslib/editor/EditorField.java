@@ -99,6 +99,12 @@ public final class EditorField {
         return this;
     }
 
+    /** For a registry selector: also accept a tag, written "#namespace:path" in the JSON. */
+    public EditorField allowTags() {
+        json.addProperty("allowTags", true);
+        return this;
+    }
+
     public EditorField range(Integer min, Integer max) {
         if (min != null) json.addProperty("min", min);
         if (max != null) json.addProperty("max", max);

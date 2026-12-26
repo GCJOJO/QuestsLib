@@ -3,6 +3,8 @@ package io.github.gcjojo.questslib.editor;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import io.github.gcjojo.questslib.quests.QuestsManager;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.locale.Language;
@@ -12,6 +14,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 
 import java.util.Collection;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.Function;
 
 /**
@@ -47,12 +51,34 @@ public final class GameDataset {
         registries.add(LOOT_TABLES, list(server.reloadableRegistries().getKeys(Registries.LOOT_TABLE), id -> ""));
         registries.add(QUESTS, list(QuestsManager.getQuests().keySet(), id -> ""));
 
+        JsonObject tags = new JsonObject();
+        tags.add(ITEMS, tags(BuiltInRegistries.ITEM));
+        tags.add(BLOCKS, tags(BuiltInRegistries.BLOCK));
+        tags.add(ENTITIES, tags(BuiltInRegistries.ENTITY_TYPE));
+        tags.add(BIOMES, tags(access.registryOrThrow(Registries.BIOME)));
+        tags.add(STRUCTURES, tags(access.registryOrThrow(Registries.STRUCTURE)));
+
         JsonObject dataset = new JsonObject();
         dataset.addProperty("id", "game");
         dataset.addProperty("name", "Minecraft " + server.getServerVersion());
         dataset.addProperty("version", server.getServerVersion());
         dataset.add("registries", registries);
+        dataset.add("tags", tags);
         return dataset;
+    }
+
+    /** Tag id (without #) -> ids of everything in it, nested tags included. */
+    private static <T> JsonObject tags(Registry<T> registry) {
+        Map<ResourceLocation, HolderSet.Named<T>> sorted = new TreeMap<>();
+        registry.getTags().forEach(tag -> sorted.put(tag.getFirst().location(), tag.getSecond()));
+
+        JsonObject result = new JsonObject();
+        sorted.forEach((id, holders) -> {
+            JsonArray values = new JsonArray();
+            holders.forEach(holder -> holder.unwrapKey().ifPresent(key -> values.add(key.location().toString())));
+            result.add(id.toString(), values);
+        });
+        return result;
     }
 
     private static JsonArray list(Collection<ResourceLocation> ids, Function<ResourceLocation, String> translationKey) {

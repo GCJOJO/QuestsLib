@@ -243,7 +243,7 @@ public class GameEventsListener {
     public static boolean checkStatTask(QuestTask task, ResourceLocation targetId, StatTaskType type) {
         if (task.getTaskType() != TaskType.Stat) return false;
         StatTask statTask = (StatTask) task;
-        return statTask.getStatType() == type && statTask.getTargetId().equals(targetId);
+        return statTask.getStatType() == type && statTask.targetMatches(targetId);
     }
 
     public static boolean checkLocationTask(QuestTask task, ResourceLocation locationId, LocationTaskType type, ServerLevel level) {

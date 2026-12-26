@@ -1,6 +1,7 @@
 package io.github.gcjojo.questslib.quests.tasks;
 
 import com.google.gson.JsonObject;
+import com.mojang.datafixers.util.Either;
 import io.github.gcjojo.liblib.utils.MathUtils;
 import io.github.gcjojo.questslib.QuestsLib;
 import io.github.gcjojo.questslib.quests.QuestTask;
@@ -8,45 +9,55 @@ import io.github.gcjojo.questslib.quests.enums.StatTaskType;
 import io.github.gcjojo.questslib.quests.enums.TaskType;
 import lombok.Getter;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @Getter
 public class StatTask extends QuestTask {
     public static final ResourceLocation TYPE_ID = QuestsLib.id("stat");
 
-    protected ResourceLocation targetId;
+    protected Either<ResourceLocation, TagTarget> target;
     protected int amount;
     protected StatTaskType statType;
 
     public static final StreamCodec<RegistryFriendlyByteBuf, StatTask> STREAM_CODEC = StreamCodec.composite(
             TaskInfo.STREAM_CODEC, StatTask::getInfo,
-            ResourceLocation.STREAM_CODEC, StatTask::getTargetId,
+            ByteBufCodecs.STRING_UTF8, StatTask::getTargetString,
             ByteBufCodecs.VAR_INT, StatTask::getAmount,
             StatTaskType.STREAM_CODEC, StatTask::getStatType,
             StatTask::new
     );
 
-    public StatTask(TaskInfo info, ResourceLocation targetId, int amount, StatTaskType type) {
+    public StatTask(TaskInfo info, String targetString, int amount, StatTaskType type) {
         super(info);
-        this.targetId = targetId;
+        this.target = parseTarget(targetString, type);
+        this.amount = amount;
+        this.statType = type;
+    }
+
+    public StatTask(TaskInfo info, Either<ResourceLocation, TagTarget> target, int amount, StatTaskType type) {
+        super(info);
+        this.target = target;
         this.amount = amount;
         this.statType = type;
         this.taskDataClass = StatTaskData.class;
     }
 
     public StatTask(ResourceLocation taskId, Component name, Component description,
-                    ResourceLocation targetId, int amount, StatTaskType type) {
+                    Either<ResourceLocation, TagTarget> target, int amount, StatTaskType type) {
         super(taskId, name, description);
-        this.targetId = targetId;
+        this.target = target;
         this.amount = amount;
         this.statType = type;
 
@@ -56,21 +67,50 @@ public class StatTask extends QuestTask {
     public StatTask(JsonObject object) {
         super(object);
 
-        this.statType = StatTaskType.None;
-        this.targetId = null;
+        if(!object.has("stat_type"))
+            throw new IllegalArgumentException("Cannot parse task " + taskId + " : no field \"stat_type\" found.");
+
+        if(!object.has("target"))
+            throw new IllegalArgumentException("Cannot parse task " + taskId + " : no field \"target\" found.");
+
+        this.statType = StatTaskType.fromId(object.get("stat_type").getAsString());
+        this.target = parseTarget(object.get("target").getAsString(), statType);
         this.amount = 1;
 
-        if (object.has("stat_type"))
-            this.statType = StatTaskType.fromId(object.get("stat_type").getAsString());
-        if (object.has("target"))
-            this.targetId = ResourceLocation.tryParse(object.get("target").getAsString());
         if (object.has("amount"))
             this.amount = object.get("amount").getAsInt();
 
-        if (targetId == null)
+        if (target == null)
             throw new IllegalArgumentException("Stat Task " + taskId + " has no valid target");
 
         this.taskDataClass = StatTaskData.class;
+    }
+
+    public static Either<ResourceLocation, TagTarget> parseTarget(String targetString, StatTaskType type) {
+        boolean isTag = targetString.startsWith("#");
+        if(isTag) {
+            targetString = targetString.substring(1);
+            ResourceLocation tagId = ResourceLocation.parse(targetString);
+            return switch(type) {
+                case None -> null;
+                case Item, Craft -> Either.right(new TagTarget.ItemTarget(TagKey.create(Registries.ITEM, tagId)));
+                case BrokenBlocks, PlacedBlocks -> Either.right(new TagTarget.BlockTarget(TagKey.create(Registries.BLOCK, tagId)));
+                case KilledMobs -> Either.right(new TagTarget.EntityTarget(TagKey.create(Registries.ENTITY_TYPE, tagId)));
+            };
+        }
+
+        return Either.left(ResourceLocation.parse(targetString));
+    }
+
+    public String getTargetString() {
+        return target.map(
+                ResourceLocation::toString,
+                tag -> "#" + switch (tag) {
+                    case TagTarget.ItemTarget item -> item.item().location();
+                    case TagTarget.BlockTarget block -> block.block().location();
+                    case TagTarget.EntityTarget entity -> entity.entity().location();
+                }
+        );
     }
 
     @Override
@@ -83,22 +123,32 @@ public class StatTask extends QuestTask {
         return TaskType.Stat;
     }
 
-    public Item getItem() {
-        if ((statType == StatTaskType.Item || statType == StatTaskType.Craft) && BuiltInRegistries.ITEM.containsKey(this.targetId))
-            return BuiltInRegistries.ITEM.get(this.targetId);
-        return null;
-    }
+    public boolean targetMatches(ResourceLocation objectId) {
+        AtomicBoolean matches = new AtomicBoolean(false);
 
-    public Block getBlock() {
-        if (statType == StatTaskType.BrokenBlocks || statType == StatTaskType.PlacedBlocks && BuiltInRegistries.BLOCK.containsKey(this.targetId))
-            return BuiltInRegistries.BLOCK.get(this.targetId);
-        return null;
-    }
+        target.ifLeft(id -> matches.set(id.equals(objectId)));
+        target.ifRight(tagTarget -> {
 
-    public EntityType<? extends Entity> getEntityType() {
-        if (statType == StatTaskType.KilledMobs && BuiltInRegistries.ENTITY_TYPE.containsKey(this.targetId))
-            return BuiltInRegistries.ENTITY_TYPE.get(this.targetId);
-        return null;
+            switch (tagTarget) {
+                case TagTarget.ItemTarget(TagKey<Item> item) -> {
+                    matches.set(BuiltInRegistries.ITEM.getHolder(objectId)
+                            .map(holder -> holder.is(item))
+                            .orElse(false));
+                }
+                case TagTarget.BlockTarget(TagKey<Block> block) -> {
+                    matches.set(BuiltInRegistries.BLOCK.getHolder(objectId)
+                            .map(holder -> holder.is(block))
+                            .orElse(false));
+                }
+                case TagTarget.EntityTarget(TagKey<EntityType<?>> entity) -> {
+                    matches.set(BuiltInRegistries.ENTITY_TYPE.getHolder(objectId)
+                            .map(holder -> holder.is(entity))
+                            .orElse(false));
+                }
+            }
+        });
+
+        return matches.get();
     }
 
     @Getter
@@ -131,5 +181,11 @@ public class StatTask extends QuestTask {
             if (nbt.contains("Amount"))
                 this.amount = nbt.getInt("Amount");
         }
+    }
+
+    public sealed interface TagTarget {
+        record ItemTarget(TagKey<Item> item) implements TagTarget {}
+        record EntityTarget(TagKey<EntityType<?>> entity) implements TagTarget  {}
+        record BlockTarget(TagKey<Block> block) implements TagTarget {}
     }
 }

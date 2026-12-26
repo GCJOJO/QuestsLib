@@ -102,17 +102,17 @@ public class LocationTask extends QuestTask {
                 registryKeyOpt = Optional.of(Registries.STRUCTURE);
 
             registryKeyOpt.ifPresent(registryKey -> {
-                if (target instanceof LocationTagTarget.BiomeTarget biomeTarget) {
+                if (target instanceof LocationTagTarget.BiomeTarget(TagKey<Biome> value)) {
                     var currentKey = ResourceKey.create(Registries.BIOME, location);
                     var registry = level.registryAccess().registryOrThrow(Registries.BIOME);
                     matches.set(registry.getHolder(currentKey)
-                            .map(holder -> holder.is(biomeTarget.value()))
+                            .map(holder -> holder.is(value))
                             .orElse(false));
-                } else if (target instanceof LocationTagTarget.StructureTarget structureTarget) {
+                } else if (target instanceof LocationTagTarget.StructureTarget(TagKey<Structure> value)) {
                     var currentKey = ResourceKey.create(Registries.STRUCTURE, location);
                     var registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
                     matches.set(registry.getHolder(currentKey)
-                            .map(holder -> holder.is(structureTarget.value()))
+                            .map(holder -> holder.is(value))
                             .orElse(false));
                 }
             });
