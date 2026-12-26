@@ -1,0 +1,13 @@
+[
+  {
+    "id": "questslib:trigger_quest_1",
+    "quest": "questslib:quest_1",
+    "task": {
+      "task": "questslib:stat",
+      "id": "questslib:trigger_quest_1_break_dirt",
+      "stat_type": "broken_blocks",
+      "target": "minecraft:dirt",
+      "amount": 10
+    }
+  }
+]

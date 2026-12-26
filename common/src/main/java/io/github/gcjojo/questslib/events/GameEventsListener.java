@@ -9,13 +9,9 @@ import dev.architectury.networking.NetworkManager;
 import dev.architectury.utils.value.IntValue;
 import io.github.gcjojo.liblib.api.BlablaLibAPI;
 import io.github.gcjojo.liblib.events.LibLibEvents;
-import io.github.gcjojo.questslib.QuestsLib;
 import io.github.gcjojo.questslib.network.QuestSync;
 import io.github.gcjojo.questslib.network.packets.SyncQuests;
-import io.github.gcjojo.questslib.quests.PlayerQuestData;
-import io.github.gcjojo.questslib.quests.Quest;
-import io.github.gcjojo.questslib.quests.QuestTask;
-import io.github.gcjojo.questslib.quests.QuestsManager;
+import io.github.gcjojo.questslib.quests.*;
 import io.github.gcjojo.questslib.quests.enums.LocationTaskType;
 import io.github.gcjojo.questslib.quests.enums.QuestCompletionState;
 import io.github.gcjojo.questslib.quests.enums.StatTaskType;
@@ -39,9 +35,22 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.List;
 import java.util.Map;
 
 public class GameEventsListener {
+    public static void onPlayerJoin(ServerPlayer player) {
+        sendQuestsToPlayer(player);
+        QuestsManager.playersData.put(player, QuestsManager.loadPlayerQuestData(player));
+        QuestsManager.playerTriggersData.put(player, QuestsManager.loadPlayerTriggerData(player));
+        QuestSync.sendAll(player);
+    }
+
+    public static void onPlayerLeave(ServerPlayer player) {
+        QuestsManager.savePlayerData(player);
+        QuestsManager.playersData.remove(player);
+        QuestsManager.playerTriggersData.remove(player);
+    }
 
     public static void onServerLevelLoad(ServerLevel serverLevel) {
         //QuestsManager.loadQuests(serverLevel.getServer());
@@ -51,15 +60,35 @@ public class GameEventsListener {
         NetworkManager.sendToPlayer(player, new SyncQuests(QuestsManager.getQuests().values().stream().toList()));
     }
 
-    public static void onPlayerJoin(ServerPlayer player) {
-        sendQuestsToPlayer(player);
-        QuestsManager.playersData.put(player, QuestsManager.loadPlayerData(player));
-        QuestSync.sendAll(player);
+    private static void dispatch(Player player, TaskUpdateCheck check, TaskUpdate update) {
+        if (!(player instanceof ServerPlayer)) return;
+        var quests = QuestsManager.playersData.get(player);
+        if (quests == null) return;
+
+        List.copyOf(quests.values()).forEach(data -> updateTask(player, data, check, update));
+        updateTriggers(player, check, update);
     }
 
-    public static void onPlayerLeave(ServerPlayer player) {
-        QuestsManager.savePlayerData(player);
-        QuestsManager.playersData.remove(player);
+    private static void updateTriggers(Player player, TaskUpdateCheck check, TaskUpdate update) {
+        var progress = QuestsManager.playerTriggersData.get(player);
+        if (progress == null) return;
+
+        List.copyOf(QuestsManager.getTriggers().values()).forEach(trigger -> {
+            ResourceLocation questId = trigger.getQuestId();
+            if (QuestsManager.getQuest(questId).isEmpty()) return;
+
+            PlayerQuestData quest = QuestsManager.getPlayerQuests(player).get(questId);
+            if (quest != null && quest.getCompletionState() != QuestCompletionState.None) return;
+
+            PlayerTriggerData data = progress.computeIfAbsent(trigger.getTriggerId(), id -> new PlayerTriggerData(trigger));
+            if (!data.isResolved()) return;
+
+            updateTaskData(player, trigger.getTriggerTask(), data.getTriggerData(), check, update);
+            if (!data.getTriggerData().checkProgression()) return;
+
+            progress.remove(trigger.getTriggerId());
+            QuestsManager.startQuest(player, questId);
+        });
     }
 
     public static void initEvent() {
@@ -81,9 +110,16 @@ public class GameEventsListener {
         BlablaLibAPI.DIALOGUE_COMPLETED.register(GameEventsListener::onPlayerCompletedDialogue);
     }
 
-    public static void checkQuestTrigger(Player player, ResourceLocation questId, TriggerCheck checkFunction) {
-        if (checkFunction.checkTrigger())
-            QuestsManager.startQuest(player, questId);
+    public static void onStat(Player player, ResourceLocation targetId, int amount, StatTaskType type) {
+        dispatch(player,
+                task -> checkStatTask(task, targetId, type),
+                data -> ((StatTask.StatTaskData) data).addAmount(amount));
+    }
+
+    public static void onLocation(ServerPlayer player, ResourceLocation locationId, LocationTaskType type) {
+        dispatch(player,
+                task -> checkLocationTask(task, locationId, type, player.serverLevel()),
+                data -> ((LocationTask.LocationTaskData) data).setHasVisitedLocation(true));
     }
 
     public static void updateTask(Player player, PlayerQuestData questData, TaskUpdateCheck updateCheck, TaskUpdate update) {
@@ -140,56 +176,25 @@ public class GameEventsListener {
         QuestSync.sendQuest(player, questData);
     }
 
-    public static void onStatTaskUpdate(Player player, PlayerQuestData questData, ResourceLocation targetId, int amount, StatTaskType type) {
-        updateTask(player, questData, (task -> GameEventsListener.checkStatTask(task, targetId, type)), (taskData) -> {
-            StatTask.StatTaskData statTaskData = (StatTask.StatTaskData) taskData;
-            statTaskData.addAmount(amount);
-        });
-    }
-
-    public static void onLocationTaskUpdated(ServerPlayer player, PlayerQuestData questData, ResourceLocation locationId, LocationTaskType type) {
-        ServerLevel level = player.serverLevel();
-
-        updateTask(player, questData, (task -> GameEventsListener.checkLocationTask(task, locationId, type, level)), (taskData) -> {
-            LocationTask.LocationTaskData locationTaskData = (LocationTask.LocationTaskData) taskData;
-            locationTaskData.setHasVisitedLocation(true);
-        });
-    }
-
-    public static void onDialogueTaskUpdated(ServerPlayer player, PlayerQuestData questData, ResourceLocation dialogueId) {
-        updateTask(player, questData, (task -> GameEventsListener.checkDialogueTask(task, dialogueId)), (taskData) -> {
-            DialogueTask.DialogueTaskData dialogueTaskData = (DialogueTask.DialogueTaskData) taskData;
-            dialogueTaskData.setHasReadDialogue(true);
-        });
+    public static void onDialogue(ServerPlayer player, ResourceLocation dialogueId) {
+        dispatch(player,
+                task -> checkDialogueTask(task, dialogueId),
+                data -> ((DialogueTask.DialogueTaskData) data).setHasReadDialogue(true));
     }
 
     public static void onPlayerInventoryChanged(Player player, Map<ResourceLocation, Integer> inventoryDifference) {
-        if (!QuestsManager.playersData.containsKey(player)) return;
-
-        QuestsManager.PlayerQuestDataMap dataMap = QuestsManager.playersData.get(player);
-
-        Map.copyOf(dataMap).forEach((questId, questData) -> {
-            inventoryDifference.forEach((itemId, amount) -> onStatTaskUpdate(player, questData, itemId, amount, StatTaskType.Item));
-        });
+        inventoryDifference.forEach((item, amount) -> onStat(player, item, amount, StatTaskType.Item));
     }
 
     public static void onPlayerCraftItem(Player player, ItemStack stack, Container inventory) {
-        if (!QuestsManager.playersData.containsKey(player)) return;
-
-        QuestsManager.PlayerQuestDataMap dataMap = QuestsManager.playersData.get(player);
         ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
         int stackAmount = stack.getCount();
-        Map.copyOf(dataMap).forEach((questId, questData) -> {
-            onStatTaskUpdate(player, questData, itemId, stackAmount, StatTaskType.Craft);
-        });
+        onStat(player, itemId, stackAmount, StatTaskType.Craft);
     }
 
     public static EventResult onPlayerBreakBlock(Level level, BlockPos pos, BlockState state, ServerPlayer player, IntValue xp) {
-        if (!QuestsManager.playersData.containsKey(player)) return EventResult.pass();
-
-        QuestsManager.PlayerQuestDataMap dataMap = QuestsManager.playersData.get(player);
         ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-        Map.copyOf(dataMap).forEach((questId, questData) -> onStatTaskUpdate(player, questData, blockId, 1, StatTaskType.BrokenBlocks));
+        onStat(player, blockId, 1, StatTaskType.BrokenBlocks);
 
         return EventResult.pass();
     }
@@ -197,11 +202,8 @@ public class GameEventsListener {
     public static EventResult onEntityPlaceBlock(Level level, BlockPos pos, BlockState state, Entity placer) {
         if (!(placer instanceof Player player)) return EventResult.pass();
 
-        if (!QuestsManager.playersData.containsKey(player)) return EventResult.pass();
-
-        QuestsManager.PlayerQuestDataMap dataMap = QuestsManager.playersData.get(player);
         ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-        Map.copyOf(dataMap).forEach((questId, questData) -> onStatTaskUpdate(player, questData, blockId, 1, StatTaskType.PlacedBlocks));
+        onStat(player, blockId, 1, StatTaskType.PlacedBlocks);
 
         return EventResult.pass();
     }
@@ -212,36 +214,30 @@ public class GameEventsListener {
 
         if (!QuestsManager.playersData.containsKey(player)) return EventResult.pass();
 
-        QuestsManager.PlayerQuestDataMap dataMap = QuestsManager.playersData.get(player);
         ResourceLocation entityId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
-        Map.copyOf(dataMap).forEach((questId, questData) -> onStatTaskUpdate(player, questData, entityId, 1, StatTaskType.KilledMobs));
+        onStat(player, entityId, 1, StatTaskType.KilledMobs);
 
         return EventResult.pass();
     }
 
     public static void onPlayerEnteredBiome(ServerPlayer player, ResourceLocation biomeId) {
-        QuestsLib.getLogger().info("Player {} has entered biome {}", player.getName().getString(), biomeId.toString());
-
-        if (!QuestsManager.playersData.containsKey(player)) return;
-
-        QuestsManager.PlayerQuestDataMap dataMap = QuestsManager.playersData.get(player);
-        Map.copyOf(dataMap).forEach((questId, questData) -> onLocationTaskUpdated(player, questData, biomeId, LocationTaskType.Biome));
+        onLocation(player, biomeId, LocationTaskType.Biome);
     }
 
     public static void onPlayerEnteredStructure(ServerPlayer player, ResourceLocation structureId) {
-        QuestsLib.getLogger().info("Player {} has entered structure {}", player.getName().getString(), structureId.toString());
-
-        if (!QuestsManager.playersData.containsKey(player)) return;
-
-        QuestsManager.PlayerQuestDataMap dataMap = QuestsManager.playersData.get(player);
-        Map.copyOf(dataMap).forEach((questId, questData) -> onLocationTaskUpdated(player, questData, structureId, LocationTaskType.Structure));
+        onLocation(player, structureId, LocationTaskType.Structure);
     }
 
     public static void onPlayerCompletedDialogue(ServerPlayer player, ResourceLocation dialogueId) {
-        if (!QuestsManager.playersData.containsKey(player)) return;
+        onDialogue(player, dialogueId);
+    }
 
-        QuestsManager.PlayerQuestDataMap dataMap = QuestsManager.playersData.get(player);
-        Map.copyOf(dataMap).forEach((questId, questData) -> onDialogueTaskUpdated(player, questData, dialogueId));
+    public interface TaskUpdateCheck {
+        boolean canUpdateTask(QuestTask task);
+    }
+
+    public interface TaskUpdate {
+        void updateTask(QuestTask.QuestTaskData<? extends QuestTask> questData);
     }
 
     public static boolean checkStatTask(QuestTask task, ResourceLocation targetId, StatTaskType type) {
@@ -260,17 +256,5 @@ public class GameEventsListener {
         if (task.getTaskType() != TaskType.CompleteDialogue) return false;
         DialogueTask dialogueTask = (DialogueTask) task;
         return dialogueTask.getDialogueId().equals(dialogueId);
-    }
-
-    public interface TaskUpdateCheck {
-        boolean canUpdateTask(QuestTask task);
-    }
-
-    public interface TaskUpdate {
-        void updateTask(QuestTask.QuestTaskData<? extends QuestTask> questData);
-    }
-
-    public interface TriggerCheck {
-        boolean checkTrigger();
     }
 }

@@ -20,11 +20,10 @@ public class Quest {
     protected Component questName;
     protected Component questDescription;
 
-    protected Optional<? extends QuestTask> trigger;
     protected List<QuestTask> tasks;
     protected List<QuestReward> rewards;
 
-    protected JsonObject source;
+    public JsonObject source;
 
     public static final StreamCodec<RegistryFriendlyByteBuf, Quest> STREAM_CODEC = StreamCodec.composite(
             ResourceLocation.STREAM_CODEC, Quest::getQuestId,
@@ -36,15 +35,10 @@ public class Quest {
     );
 
     public Quest(ResourceLocation questId, Component questName, Component questDescription, List<QuestTask> tasks, List<QuestReward> rewards) {
-        this(questId, questName, questDescription, Optional.empty(), tasks, rewards);
-    }
-
-    public Quest(ResourceLocation questId, Component questName, Component questDescription, Optional<? extends QuestTask> trigger, List<QuestTask> tasks, List<QuestReward> rewards) {
         this.questId = questId;
         this.questName = questName;
         this.questDescription = questDescription;
 
-        this.trigger = trigger;
         this.tasks = tasks;
         this.rewards = rewards;
     }

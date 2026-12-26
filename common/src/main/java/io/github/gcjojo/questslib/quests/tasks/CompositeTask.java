@@ -2,9 +2,9 @@ package io.github.gcjojo.questslib.quests.tasks;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import io.github.gcjojo.questslib.quests.QuestLoader;
 import io.github.gcjojo.questslib.quests.QuestTask;
 import io.github.gcjojo.questslib.quests.enums.TaskType;
+import io.github.gcjojo.questslib.quests.serialization.QuestLoader;
 import lombok.Getter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;

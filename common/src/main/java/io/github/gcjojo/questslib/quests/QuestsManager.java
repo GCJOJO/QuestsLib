@@ -1,11 +1,11 @@
 package io.github.gcjojo.questslib.quests;
 
 import io.github.gcjojo.liblib.LibLib;
-import io.github.gcjojo.questslib.QuestPlayerSaveData;
 import io.github.gcjojo.questslib.QuestsLib;
 import io.github.gcjojo.questslib.events.GameEventsListener;
 import io.github.gcjojo.questslib.network.QuestSync;
 import io.github.gcjojo.questslib.quests.enums.QuestCompletionState;
+import io.github.gcjojo.questslib.quests.serialization.QuestPlayerSaveData;
 import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.nbt.CompoundTag;
@@ -20,21 +20,50 @@ import java.util.Optional;
 public class QuestsManager {
     @Getter
     @Setter
+    public static Map<ResourceLocation, QuestTrigger> triggers = new HashMap<>();
+    public static Map<Player, PlayerTriggerDataMap> playerTriggersData = new HashMap<>();
+
+    @Getter
+    @Setter
     public static Map<ResourceLocation, Quest> quests = new HashMap<>();
-    public static Map<Player, PlayerQuestDataMap> playersData = new HashMap<>();
-    public static Map<Player, PlayerQuestTriggerDataMap> playerTriggersData = new HashMap<>();
 
-    static ResourceLocation QUEST_PLAYER_SAVE_DATA = ResourceLocation.tryBuild(QuestsLib.MOD_ID, "quest_player_save_data");
-
-    public static PlayerQuestDataMap loadPlayerData(Player player) {
+    public static PlayerQuestDataMap loadPlayerQuestData(Player player) {
         return LibLib.getPlayerDataManager().deserializePlayerData(player, QUEST_PLAYER_SAVE_DATA, QuestPlayerSaveData.class).getQuestData();
     }
+    public static Map<Player, PlayerQuestDataMap> playersData = new HashMap<>();
+
+    public static PlayerTriggerDataMap loadPlayerTriggerData(Player player) {
+        return LibLib.getPlayerDataManager().deserializePlayerData(player, QUEST_PLAYER_SAVE_DATA, QuestPlayerSaveData.class).getTriggerData();
+    }
+
+    static ResourceLocation QUEST_PLAYER_SAVE_DATA = ResourceLocation.tryBuild(QuestsLib.MOD_ID, "quest_player_save_data");
 
     public static void savePlayerData(Player player) {
         if (!playersData.containsKey(player)) return; // loading failed, keep the previous save
         QuestPlayerSaveData questPlayerSaveData = new QuestPlayerSaveData();
         questPlayerSaveData.setQuestData(playersData.get(player));
+        questPlayerSaveData.setTriggerData(playerTriggersData.get(player));
         LibLib.getPlayerDataManager().serializePlayerData(player, questPlayerSaveData, QUEST_PLAYER_SAVE_DATA);
+    }
+
+    public static void reloadTriggers(Map<ResourceLocation, QuestTrigger> newTriggers) {
+        Map<Player, CompoundTag> saved = new HashMap<>();
+        playerTriggersData.forEach((player, data) -> {
+            QuestPlayerSaveData save = new QuestPlayerSaveData();
+            save.setTriggerData(data);
+            saved.put(player, save.serialize());
+        });
+
+        triggers = newTriggers;
+
+        saved.forEach((player, nbt) -> {
+            QuestPlayerSaveData save = new QuestPlayerSaveData();
+            save.deserialize(nbt);
+            playerTriggersData.put(player, save.getTriggerData());
+        });
+    }
+
+    public static class PlayerQuestDataMap extends HashMap<ResourceLocation, PlayerQuestData> {
     }
 
     public static PlayerQuestDataMap getPlayerQuests(Player player) {
@@ -115,9 +144,6 @@ public class QuestsManager {
         });
     }
 
-    public static class PlayerQuestDataMap extends HashMap<ResourceLocation, PlayerQuestData> {
-    }
-
-    public static class PlayerQuestTriggerDataMap extends HashMap<ResourceLocation, QuestTask.QuestTaskData<? extends QuestTask>> {
+    public static class PlayerTriggerDataMap extends HashMap<ResourceLocation, PlayerTriggerData> {
     }
 }

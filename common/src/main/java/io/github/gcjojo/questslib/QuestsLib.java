@@ -9,7 +9,9 @@ import io.github.gcjojo.questslib.api.QuestsLibAPIImpl;
 import io.github.gcjojo.questslib.events.GameEventsListener;
 import io.github.gcjojo.questslib.events.QuestsEvents;
 import io.github.gcjojo.questslib.network.QuestsNetwork;
-import io.github.gcjojo.questslib.quests.QuestLoader;
+import io.github.gcjojo.questslib.quests.serialization.QuestLoader;
+import io.github.gcjojo.questslib.quests.serialization.QuestPlayerSaveData;
+import io.github.gcjojo.questslib.quests.serialization.QuestTriggerLoader;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import org.slf4j.Logger;
@@ -52,7 +54,8 @@ public final class QuestsLib {
 
         QuestsNetwork.registerPayloadTypes();
 
-        ReloadListenerRegistry.register(PackType.SERVER_DATA, new QuestLoader(), ResourceLocation.fromNamespaceAndPath(QuestsLib.MOD_ID, "quests"));
+        ReloadListenerRegistry.register(PackType.SERVER_DATA, new QuestLoader(), QuestsLib.id("quests"));
+        ReloadListenerRegistry.register(PackType.SERVER_DATA, new QuestTriggerLoader(), QuestsLib.id("quest_triggers"));
     }
 
     public static Logger getLogger() {
