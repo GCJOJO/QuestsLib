@@ -1,11 +1,6 @@
 package io.github.gcjojo.questslib.editor;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
+import com.google.gson.*;
 import io.github.gcjojo.questslib.QuestsLib;
 import net.minecraft.SharedConstants;
 import net.minecraft.resources.FileToIdConverter;
@@ -20,37 +15,29 @@ import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 /**
- * Reads the quest files of every datapack, and writes the edited ones in a datapack of the current world.
+ * Reads the quest and trigger files of every datapack, and writes the edited ones in a datapack of the current world.
  * The files of the mods are never modified: the datapack of the editor simply has priority over them.
  */
 final class QuestFiles {
     private static final String PACK_NAME = "questslib_editor";
     private static final String PACK_ID = "file/" + PACK_NAME;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
-    private static final FileToIdConverter CONVERTER = FileToIdConverter.json("quests");
 
-    private QuestFiles() {
-    }
-
-    static JsonArray read(MinecraftServer server) {
+    static JsonArray read(MinecraftServer server, Folder folder) {
+        FileToIdConverter converter = FileToIdConverter.json(folder.path);
         JsonArray files = new JsonArray();
-        new TreeMap<>(CONVERTER.listMatchingResources(server.getResourceManager())).forEach((location, resource) -> {
+        new TreeMap<>(converter.listMatchingResources(server.getResourceManager())).forEach((location, resource) -> {
             JsonObject file = new JsonObject();
-            file.addProperty("id", CONVERTER.fileToId(location).toString());
+            file.addProperty("id", converter.fileToId(location).toString());
             file.addProperty("source", resource.sourcePackId());
             file.addProperty("edited", resource.sourcePackId().equals(PACK_ID));
             try {
-                file.add("quests", readQuests(resource));
+                file.add(folder.key, readList(resource));
             } catch (Exception e) {
                 file.addProperty("error", String.valueOf(e.getMessage()));
             }
@@ -59,10 +46,35 @@ final class QuestFiles {
         return files;
     }
 
-    private static JsonArray readQuests(Resource resource) throws IOException {
+    private QuestFiles() {
+    }
+
+    private static JsonArray readList(Resource resource) throws IOException {
         try (Reader reader = resource.openAsReader()) {
             return JsonParser.parseReader(reader).getAsJsonArray();
         }
+    }
+
+    /**
+     * Same as {@link #validate} for the triggers. The quest itself may come from a file or a mod the editor doesn't know.
+     */
+    static void validateTriggers(Map<ResourceLocation, JsonArray> files) {
+        Set<ResourceLocation> triggerIds = new HashSet<>();
+        files.forEach((fileId, triggers) -> {
+            for (JsonElement element : triggers) {
+                if (!element.isJsonObject())
+                    throw new IllegalArgumentException(fileId + ": a trigger is not an object");
+                JsonObject trigger = element.getAsJsonObject();
+                ResourceLocation triggerId = readId(trigger, fileId.toString());
+                if (!triggerIds.add(triggerId))
+                    throw new IllegalArgumentException(fileId + ": duplicate trigger id " + triggerId);
+                readId(trigger, "quest", triggerId.toString());
+
+                JsonArray task = new JsonArray();
+                task.add(trigger.get("task"));
+                validateTasks(task, triggerId.toString(), new HashSet<>());
+            }
+        });
     }
 
     /** Throws an {@link IllegalArgumentException} describing the first problem which would break the loading of the quests. */
@@ -79,6 +91,10 @@ final class QuestFiles {
         });
     }
 
+    private static ResourceLocation readId(JsonObject json, String owner) {
+        return readId(json, "id", owner);
+    }
+
     private static void validateTasks(JsonElement tasks, String questId, Set<ResourceLocation> taskIds) {
         if (!tasks.isJsonArray()) throw new IllegalArgumentException(questId + ": tasks must be a list");
         for (JsonElement element : tasks.getAsJsonArray()) {
@@ -90,32 +106,49 @@ final class QuestFiles {
         }
     }
 
-    private static ResourceLocation readId(JsonObject json, String owner) {
-        JsonElement raw = json.get("id");
+    private static ResourceLocation readId(JsonObject json, String key, String owner) {
+        JsonElement raw = json.get(key);
         ResourceLocation id = raw != null && raw.isJsonPrimitive() && !raw.getAsString().isBlank() ? ResourceLocation.tryParse(raw.getAsString()) : null;
-        if (id == null) throw new IllegalArgumentException(owner + ": invalid id " + raw);
+        if (id == null) throw new IllegalArgumentException(owner + ": invalid " + key + " " + raw);
         return id;
     }
 
-    static void write(MinecraftServer server, Map<ResourceLocation, JsonArray> files, List<ResourceLocation> removed) throws IOException {
+    static void write(MinecraftServer server, Map<Folder, Map<ResourceLocation, JsonArray>> files, Map<Folder, List<ResourceLocation>> removed) throws IOException {
         Path pack = server.getWorldPath(LevelResource.DATAPACK_DIR).resolve(PACK_NAME).toAbsolutePath().normalize();
         // Every path is checked before the first write
         Map<Path, JsonArray> writes = new TreeMap<>();
-        files.forEach((id, quests) -> writes.put(resolve(pack, id), quests));
-        List<Path> deletions = removed.stream().map(id -> resolve(pack, id)).toList();
+        files.forEach((folder, contents) -> contents.forEach((id, content) -> writes.put(resolve(pack, folder, id), content)));
+        List<Path> deletions = new ArrayList<>();
+        removed.forEach((folder, ids) -> ids.forEach(id -> deletions.add(resolve(pack, folder, id))));
 
         writeMeta(pack, SharedConstants.getCurrentVersion().getPackVersion(PackType.SERVER_DATA), "Quests made with the QuestsLib editor");
         for (Map.Entry<Path, JsonArray> entry : writes.entrySet()) writeJson(entry.getKey(), entry.getValue());
         for (Path path : deletions) Files.deleteIfExists(path);
     }
 
-    private static Path resolve(Path pack, ResourceLocation id) {
+    private static Path resolve(Path pack, Folder folder, ResourceLocation id) {
         Path data = pack.resolve("data");
-        Path path = data.resolve(id.getNamespace()).resolve("quests").resolve(id.getPath() + ".json").normalize();
+        Path path = data.resolve(id.getNamespace()).resolve(folder.path).resolve(id.getPath() + ".json").normalize();
         // ".." is allowed in a ResourceLocation
-        if (!path.startsWith(data.resolve(id.getNamespace()).resolve("quests").normalize()) || !path.startsWith(data) || id.getNamespace().startsWith("."))
+        if (!path.startsWith(data.resolve(id.getNamespace()).resolve(folder.path).normalize()) || !path.startsWith(data) || id.getNamespace().startsWith("."))
             throw new IllegalArgumentException("Invalid file id " + id);
         return path;
+    }
+
+    /**
+     * A folder of the datapacks, and the key holding the content of its files in the requests of the editor.
+     */
+    enum Folder {
+        QUESTS("quests", "quests"),
+        TRIGGERS("quest_triggers", "triggers");
+
+        final String key;
+        private final String path;
+
+        Folder(String path, String key) {
+            this.path = path;
+            this.key = key;
+        }
     }
 
     static CompletableFuture<Void> reload(MinecraftServer server) {

@@ -25,17 +25,8 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
-import java.util.ArrayList;
-import java.util.HexFormat;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
+import java.util.*;
+import java.util.concurrent.*;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -164,36 +155,50 @@ public final class EditorServer {
             throw new HttpError(401, "Invalid token");
     }
 
+    private static Map<ResourceLocation, JsonArray> readFiles(JsonObject body, String key, QuestFiles.Folder folder) {
+        Map<ResourceLocation, JsonArray> files = new LinkedHashMap<>();
+        if (body.has(key)) for (JsonElement element : body.getAsJsonArray(key)) {
+            JsonObject file = element.getAsJsonObject();
+            files.put(ResourceLocation.parse(file.get("id").getAsString()), file.getAsJsonArray(folder.key));
+        }
+        return files;
+    }
+
+    private static List<ResourceLocation> readIds(JsonObject body, String key) {
+        List<ResourceLocation> ids = new ArrayList<>();
+        if (body.has(key)) body.getAsJsonArray(key).forEach(id -> ids.add(ResourceLocation.parse(id.getAsString())));
+        return ids;
+    }
+
     private JsonObject state() {
         return onServer(() -> {
             JsonObject json = new JsonObject();
             json.addProperty("world", server.getWorldData().getLevelName());
             json.add("dataset", GameDataset.export(server));
             json.add("schemas", EditorSchemas.toJson());
-            json.add("files", QuestFiles.read(server));
+            json.add("files", QuestFiles.read(server, QuestFiles.Folder.QUESTS));
+            json.add("triggerFiles", QuestFiles.read(server, QuestFiles.Folder.TRIGGERS));
             json.add("translations", QuestFiles.readTranslations(server));
             return json;
         });
     }
 
     private synchronized void save(JsonObject body) throws Exception {
-        Map<ResourceLocation, JsonArray> files = new LinkedHashMap<>();
-        for (JsonElement element : body.getAsJsonArray("files")) {
-            JsonObject file = element.getAsJsonObject();
-            files.put(ResourceLocation.parse(file.get("id").getAsString()), file.getAsJsonArray("quests"));
-        }
-        List<ResourceLocation> removed = new ArrayList<>();
-        if (body.has("removed")) body.getAsJsonArray("removed").forEach(id -> removed.add(ResourceLocation.parse(id.getAsString())));
+        Map<ResourceLocation, JsonArray> quests = readFiles(body, "files", QuestFiles.Folder.QUESTS);
+        Map<ResourceLocation, JsonArray> triggers = readFiles(body, "triggerFiles", QuestFiles.Folder.TRIGGERS);
         JsonObject translations = body.getAsJsonObject("translations");
 
-        QuestFiles.validate(files);
+        QuestFiles.validate(quests);
+        QuestFiles.validateTriggers(triggers);
         if (translations != null) QuestFiles.validateTranslations(translations);
 
-        QuestFiles.write(server, files, removed);
+        QuestFiles.write(server,
+                Map.of(QuestFiles.Folder.QUESTS, quests, QuestFiles.Folder.TRIGGERS, triggers),
+                Map.of(QuestFiles.Folder.QUESTS, readIds(body, "removed"), QuestFiles.Folder.TRIGGERS, readIds(body, "removedTriggers")));
         if (translations != null) QuestFiles.writeTranslations(server, translations);
 
         onServer(() -> QuestFiles.reload(server)).get(60, TimeUnit.SECONDS);
-        QuestsLib.getLogger().info("Quest editor saved {} file(s).", files.size());
+        QuestsLib.getLogger().info("Quest editor saved {} file(s).", quests.size() + triggers.size());
     }
 
     private <T> T onServer(Supplier<T> task) {
