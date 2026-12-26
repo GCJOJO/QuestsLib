@@ -1,0 +1,180 @@
+[
+  {
+    "id": "questslib:tag_test",
+    "name": "Tag test",
+    "description": "Tests every kind of tag. Starts by itself after breaking 3 leaves of any wood.",
+    "tasks": [
+      {
+        "task": "questslib:stat",
+        "id": "questslib:tag_test_break_logs",
+        "name": "Break 3 logs of any wood",
+        "description": "Try different woods: they all count. Dirt must not.",
+        "stat_type": "broken_blocks",
+        "target": "#minecraft:logs",
+        "amount": 3
+      },
+      {
+        "task": "questslib:stat",
+        "id": "questslib:tag_test_get_planks",
+        "name": "Get 8 planks of any wood",
+        "stat_type": "item",
+        "target": "#minecraft:planks",
+        "amount": 8
+      },
+      {
+        "task": "questslib:stat",
+        "id": "questslib:tag_test_craft_slabs",
+        "name": "Craft 6 wooden slabs of any wood",
+        "description": "Stone slabs must not count.",
+        "stat_type": "craft",
+        "target": "#minecraft:wooden_slabs",
+        "amount": 6,
+        "rewards": [
+          {
+            "reward": "questslib:item",
+            "item": "minecraft:oak_planks",
+            "amount": 16
+          },
+          {
+            "reward": "questslib:item",
+            "item": "minecraft:iron_sword",
+            "amount": 1
+          }
+        ]
+      },
+      {
+        "task": "questslib:stat",
+        "id": "questslib:tag_test_place_planks",
+        "name": "Place 3 planks of any wood",
+        "stat_type": "placed_blocks",
+        "target": "#minecraft:planks",
+        "amount": 3
+      },
+      {
+        "task": "questslib:all",
+        "id": "questslib:tag_test_all",
+        "name": "Break dirt and flowers",
+        "description": "Mixes a single block with a tag. The leaves are optional.",
+        "subtasks": [
+          {
+            "task": "questslib:stat",
+            "id": "questslib:tag_test_all_dirt",
+            "name": "Break 2 dirt (not grass)",
+            "stat_type": "broken_blocks",
+            "target": "minecraft:dirt",
+            "amount": 2
+          },
+          {
+            "task": "questslib:stat",
+            "id": "questslib:tag_test_all_flowers",
+            "name": "Break 2 flowers of any kind",
+            "stat_type": "broken_blocks",
+            "target": "#minecraft:flowers",
+            "amount": 2
+          },
+          {
+            "task": "questslib:stat",
+            "id": "questslib:tag_test_all_leaves",
+            "name": "Optional: break 2 leaves",
+            "stat_type": "broken_blocks",
+            "target": "#minecraft:leaves",
+            "amount": 2,
+            "required": false,
+            "rewards": [
+              {
+                "reward": "questslib:experience",
+                "points": 20
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "task": "questslib:any",
+        "id": "questslib:tag_test_any",
+        "name": "Get any sword or any axe",
+        "description": "It must be a new one: those you already have do not count.",
+        "subtasks": [
+          {
+            "task": "questslib:stat",
+            "id": "questslib:tag_test_any_sword",
+            "name": "Get any sword",
+            "stat_type": "item",
+            "target": "#minecraft:swords",
+            "amount": 1
+          },
+          {
+            "task": "questslib:stat",
+            "id": "questslib:tag_test_any_axe",
+            "name": "Get any axe",
+            "stat_type": "item",
+            "target": "#minecraft:axes",
+            "amount": 1
+          }
+        ]
+      },
+      {
+        "task": "questslib:stat",
+        "id": "questslib:tag_test_kill_skeleton",
+        "name": "Kill 2 skeletons of any kind",
+        "description": "Skeletons, strays, bogged and wither skeletons count. Zombies must not.",
+        "stat_type": "killed_mobs",
+        "target": "#minecraft:skeletons",
+        "amount": 2
+      },
+      {
+        "task": "questslib:location",
+        "id": "questslib:tag_test_forest",
+        "name": "Enter any forest",
+        "description": "Use /locate biome #minecraft:is_forest. If you are already in one, leave it and come back.",
+        "location_type": "biome",
+        "location": "#minecraft:is_forest"
+      },
+      {
+        "task": "questslib:location",
+        "id": "questslib:tag_test_village",
+        "name": "Enter any village",
+        "description": "Use /locate structure #minecraft:village",
+        "location_type": "structure",
+        "location": "#minecraft:village"
+      }
+    ],
+    "rewards": [
+      {
+        "reward": "questslib:item",
+        "item": "minecraft:diamond",
+        "amount": 3
+      },
+      {
+        "reward": "questslib:start_quest",
+        "quest": "questslib:tag_test_next"
+      }
+    ]
+  },
+  {
+    "id": "questslib:tag_test_next",
+    "name": "Tag test: the end",
+    "description": "Started by the reward of the previous quest.",
+    "tasks": [
+      {
+        "task": "questslib:stat",
+        "id": "questslib:tag_test_next_wool",
+        "name": "Break 1 wool of any color",
+        "stat_type": "broken_blocks",
+        "target": "#minecraft:wool",
+        "amount": 1
+      }
+    ],
+    "rewards": [
+      {
+        "reward": "questslib:experience",
+        "levels": 5
+      },
+      {
+        "reward": "questslib:loot_table",
+        "loot_table": "minecraft:chests/simple_dungeon",
+        "max_given_stacks": 2
+      }
+    ]
+  }
+]

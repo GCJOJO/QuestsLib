@@ -1,0 +1,13 @@
+[
+  {
+    "id": "questslib:trigger_tag_test",
+    "quest": "questslib:tag_test",
+    "task": {
+      "task": "questslib:stat",
+      "id": "questslib:trigger_tag_test_break_leaves",
+      "stat_type": "broken_blocks",
+      "target": "#minecraft:leaves",
+      "amount": 3
+    }
+  }
+]
