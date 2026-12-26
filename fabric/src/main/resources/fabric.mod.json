@@ -3,7 +3,7 @@
   "id": "questslib",
   "version": "${version}",
   "name": "QuestsLib",
-  "description": "",
+  "description": "A simple library mod to make RPG Style quests in Minecraft",
   "authors": [
     "GCJOJO"
   ],
@@ -34,6 +34,7 @@
     "liblib": "~${liblib_version}"
   },
   "suggests": {
-    "another-mod": "*"
+    "blablalib": "*",
+    "cutscenelib" : "*"
   }
 }

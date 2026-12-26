@@ -8,7 +8,8 @@ modId = "questslib"
 version = "${version}"
 displayName = "QuestsLib"
 authors = "GCJOJO"
-taskDescription = '''
+description = '''
+A simple library mod to make RPG Style quests in Minecraft
 '''
 #logoFile = ""
 
