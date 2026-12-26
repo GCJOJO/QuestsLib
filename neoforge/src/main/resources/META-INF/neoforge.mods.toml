@@ -9,9 +9,11 @@ version = "${version}"
 displayName = "QuestsLib"
 authors = "GCJOJO"
 taskDescription = '''
-
 '''
 #logoFile = ""
+
+[[mixins]]
+config = "questslib.mixins.json"
 
 [[dependencies.questslib]]
 modId = "neoforge"

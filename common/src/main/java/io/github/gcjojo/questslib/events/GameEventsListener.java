@@ -3,7 +3,6 @@ package io.github.gcjojo.questslib.events;
 import dev.architectury.event.EventResult;
 import dev.architectury.event.events.common.BlockEvent;
 import dev.architectury.event.events.common.EntityEvent;
-import dev.architectury.event.events.common.LifecycleEvent;
 import dev.architectury.event.events.common.PlayerEvent;
 import dev.architectury.networking.NetworkManager;
 import dev.architectury.utils.value.IntValue;
@@ -39,9 +38,6 @@ import java.util.List;
 import java.util.Map;
 
 public class GameEventsListener {
-    private static void savePlayerData(ServerPlayer player) {
-        QuestsManager.savePlayerData(player);
-    }
 
     public static void onPlayerJoin(ServerPlayer player) {
         sendQuestsToPlayer(player);
@@ -51,17 +47,9 @@ public class GameEventsListener {
     }
 
     public static void onPlayerLeave(ServerPlayer player) {
-        savePlayerData(player);
+        QuestsManager.savePlayerData(player);
         QuestsManager.playersData.remove(player);
         QuestsManager.playerTriggersData.remove(player);
-    }
-
-    public static void onServerLevelSave(ServerLevel serverLevel) {
-        serverLevel.players().forEach(GameEventsListener::savePlayerData);
-    }
-
-    public static void onServerLevelLoad(ServerLevel serverLevel) {
-        //QuestsManager.loadQuests(serverLevel.getServer());
     }
 
     public static void sendQuestsToPlayer(ServerPlayer player) {
@@ -100,8 +88,6 @@ public class GameEventsListener {
     }
 
     public static void initEvent() {
-        LifecycleEvent.SERVER_LEVEL_LOAD.register(GameEventsListener::onServerLevelLoad);
-
         PlayerEvent.PLAYER_JOIN.register(GameEventsListener::onPlayerJoin);
         PlayerEvent.PLAYER_QUIT.register(GameEventsListener::onPlayerLeave);
 
@@ -116,8 +102,6 @@ public class GameEventsListener {
         LibLibEvents.PLAYER_ENTERED_STRUCTURE.register(GameEventsListener::onPlayerEnteredStructure);
 
         BlablaLibAPI.DIALOGUE_COMPLETED.register(GameEventsListener::onPlayerCompletedDialogue);
-
-        LifecycleEvent.SERVER_LEVEL_SAVE.register(GameEventsListener::onServerLevelSave);
     }
 
     public static void onStat(Player player, ResourceLocation targetId, int amount, StatTaskType type) {
