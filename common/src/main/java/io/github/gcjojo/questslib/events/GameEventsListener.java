@@ -41,8 +41,6 @@ import java.util.Map;
 public class GameEventsListener {
     private static void savePlayerData(ServerPlayer player) {
         QuestsManager.savePlayerData(player);
-        QuestsManager.playersData.remove(player);
-        QuestsManager.playerTriggersData.remove(player);
     }
 
     public static void onPlayerJoin(ServerPlayer player) {
@@ -54,6 +52,8 @@ public class GameEventsListener {
 
     public static void onPlayerLeave(ServerPlayer player) {
         savePlayerData(player);
+        QuestsManager.playersData.remove(player);
+        QuestsManager.playerTriggersData.remove(player);
     }
 
     public static void onServerLevelSave(ServerLevel serverLevel) {
