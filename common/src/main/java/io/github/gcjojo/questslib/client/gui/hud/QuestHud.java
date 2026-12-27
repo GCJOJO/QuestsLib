@@ -15,13 +15,13 @@ import org.jetbrains.annotations.Nullable;
 public class QuestHud {
     private static final int MOUSE_OUTSIDE = -10000;
     private static @Nullable QuestOverlay overlay;
+    private static @Nullable QuestOverlay next;
+    private static boolean leaving = false;
     private static boolean enabled = true;
 
     public static void register() {
         ClientGuiEvent.RENDER_HUD.register(QuestHud::render);
-        ClientTickEvent.CLIENT_POST.register(minecraft -> {
-            if (overlay != null) overlay.tick();
-        });
+        ClientTickEvent.CLIENT_POST.register(minecraft -> tick());
     }
 
     public static void toggle() {
@@ -29,9 +29,44 @@ public class QuestHud {
     }
 
     public static void rebuild() {
-        overlay = ClientQuestData.getTrackedQuest()
+        QuestOverlay newOverlay = ClientQuestData.getTrackedQuest()
                 .flatMap(data -> QuestsManager.getQuest(data.getQuestId()).map(quest -> new QuestOverlay(quest, data)))
                 .orElse(null);
+
+        if(leaving) {
+            next = newOverlay;
+        } else if(overlay == null) {
+            show(newOverlay);
+        } else if(newOverlay != null && newOverlay.showsSameTask(overlay)) {
+            newOverlay.animateProgressFrom(overlay);
+            overlay = newOverlay;
+        } else {
+            leaving = true;
+            next = newOverlay;
+            overlay.playExit(ClientQuestData.isTaskDone(overlay.getQuestId(), overlay.getTaskIndex()));
+        }
+    }
+
+    private static void show(@Nullable QuestOverlay newOverlay) {
+        overlay = newOverlay;
+        if(overlay != null) overlay.playEnter();
+    }
+
+    private static void tick() {
+        if(overlay != null) overlay.tick();
+
+        if(leaving && overlay.isExitFinished())
+        {
+            leaving = false;
+            show(next);
+            next = null;
+        }
+    }
+
+    public static void clear() {
+        overlay = null;
+        next = null;
+        leaving = false;
     }
 
     private static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {

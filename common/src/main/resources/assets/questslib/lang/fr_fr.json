@@ -2,8 +2,8 @@
   "commands.questslib.no_premission": "Vous n'avez pas la permission pour cette commande.",
   "commands.questslib.quest_not_found": "La quête %s n'a pas pu être trouvée.",
   "commands.questslib.quest_state_set": "L'état de la quête %s a été changé vers %s",
-  "commands.questslib.reset_successful": "L'état de la quête %s a été réinitialisé.",
-  "commands.questslib.task_set": "Quest %s has been see to task %s",
+  "commands.questslib.reset_successful": "L'état de la quête a été réinitialisé.",
+  "commands.questslib.task_set": "La quête %s est changée sur la tâche %s",
   "commands.questslib.task_not_found": "La tâche %s n'a pas été trouvée dans la quête %s",
   "commands.questslib.self_only" : "Vous ne pouvez voir que votre propre progression",
 

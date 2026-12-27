@@ -43,7 +43,7 @@ public final class ClientQuestData {
     public static void clear() {
         QUESTS.clear();
         trackedQuest = null;
-        QuestHud.rebuild();
+        QuestHud.clear();
     }
 
     public static Optional<PlayerQuestData> getTrackedQuest() {
@@ -76,4 +76,9 @@ public final class ClientQuestData {
                 Minecraft.getInstance().getToasts().addToast(new QuestCompletedToast(quest.getQuestName())));
     }
 
+    public static boolean isTaskDone(ResourceLocation questId, int taskIndex) {
+        PlayerQuestData data = QUESTS.get(questId);
+        return data != null && (data.getCompletionState() == QuestCompletionState.Completed
+                || data.getCurrentTaskIndex() > taskIndex);
+    }
 }

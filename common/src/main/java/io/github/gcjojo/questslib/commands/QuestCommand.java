@@ -56,7 +56,7 @@ public class QuestCommand {
         ServerPlayer player = targetPlayer == null ? source.getPlayerOrException() : targetPlayer.single();
 
         if (!source.hasPermission(2) && source.getPlayer() != player) {
-            source.sendFailure(Component.literal("commands.questslib.no_premission").withStyle(ChatFormatting.RED));
+            source.sendFailure(Component.translatable("commands.questslib.no_premission").withStyle(ChatFormatting.RED));
             return;
         }
 
@@ -106,14 +106,13 @@ public class QuestCommand {
         }
 
         QuestsManager.getPlayerQuestData(player, questId).ifPresentOrElse(questData -> {
-                questData.setCompletionState(QuestCompletionState.Started);
-                questData.setCurrentTask(taskId);
-
                 if (QuestsManager.getQuest(questId).get().getTaskIndex(taskId) < 0) {
                     source.sendFailure(Component.translatable("commands.questslib.task_not_found", taskId.toString(), questId.toString()));
                     return;
                 }
 
+                questData.setCompletionState(QuestCompletionState.Started);
+                questData.setCurrentTask(taskId);
                 QuestSync.sendAll(player);
                 source.sendSuccess(() -> Component.translatable("commands.questslib.task_set", questId.toString(), taskId.toString()).withStyle(ChatFormatting.GREEN), true);
             }, () ->

@@ -157,6 +157,7 @@ public class GameEventsListener {
         QuestsEvents.TASK_PROGRESSION.invoker().taskProgression(player, questId, taskId);
 
         if (questData.checkTaskProgression()) {
+            QuestSync.sendQuest(player, questData);
             QuestsEvents.TASK_COMPLETED.invoker().taskCompleted(player, questId, taskId);
             QuestsManager.getTask(questId, taskId).ifPresent(task -> task.rewardPlayer(player));
 
