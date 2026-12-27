@@ -41,6 +41,8 @@ dependencies {
 
     modImplementation "org.incendo:cloud-fabric:${cloud_version}"
     include "org.incendo:cloud-fabric:${cloud_version}"
+    implementation "org.incendo:cloud-annotations:${cloud_annotations_version}"
+    include "org.incendo:cloud-annotations:${cloud_annotations_version}"
 
     common(project(path: ':common', configuration: 'namedElements')) { transitive false }
     shadowBundle project(path: ':common', configuration: 'transformProductionFabric')

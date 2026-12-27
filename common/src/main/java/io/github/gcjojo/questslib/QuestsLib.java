@@ -1,19 +1,34 @@
 package io.github.gcjojo.questslib;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.logging.LogUtils;
 import dev.architectury.registry.ReloadListenerRegistry;
 import io.github.gcjojo.liblib.LibLib;
 import io.github.gcjojo.liblib.api.QuestsLibAPI;
+import io.github.gcjojo.liblib.commands.Commands;
 import io.github.gcjojo.liblib.factory.PlayerDataRegistry;
 import io.github.gcjojo.questslib.api.QuestsLibAPIImpl;
+import io.github.gcjojo.questslib.commands.EditorCommand;
+import io.github.gcjojo.questslib.commands.QuestCommand;
 import io.github.gcjojo.questslib.events.GameEventsListener;
 import io.github.gcjojo.questslib.events.QuestsEvents;
 import io.github.gcjojo.questslib.network.QuestsNetwork;
 import io.github.gcjojo.questslib.quests.serialization.QuestLoader;
 import io.github.gcjojo.questslib.quests.serialization.QuestPlayerSaveData;
 import io.github.gcjojo.questslib.quests.serialization.QuestTriggerLoader;
+import io.leangen.geantyref.TypeToken;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
+import org.incendo.cloud.CommandManager;
+import org.incendo.cloud.annotations.AnnotationParser;
+import org.incendo.cloud.brigadier.BrigadierManagerHolder;
+import org.incendo.cloud.brigadier.parser.WrappedBrigadierParser;
+import org.incendo.cloud.exception.CommandExecutionException;
+import org.incendo.cloud.exception.handling.ExceptionHandler;
+import org.incendo.cloud.permission.PredicatePermission;
 import org.slf4j.Logger;
 
 import java.util.Arrays;
@@ -56,6 +71,29 @@ public final class QuestsLib {
 
         ReloadListenerRegistry.register(PackType.SERVER_DATA, new QuestLoader(), QuestsLib.id("quests"));
         ReloadListenerRegistry.register(PackType.SERVER_DATA, new QuestTriggerLoader(), QuestsLib.id("quest_triggers"));
+    }
+
+    @SuppressWarnings("unchecked")
+    public static void registerCommands(CommandManager<CommandSourceStack> commandManager) {
+        AnnotationParser<CommandSourceStack> annotationParser = new AnnotationParser<>(commandManager, CommandSourceStack.class);
+        annotationParser.registerBuilderModifier(Commands.GameMasterOnly.class, (annotation, builder) ->
+                builder.permission(PredicatePermission.of(source -> source.hasPermission(2))));
+
+        // Claude Slop
+        commandManager.exceptionController()
+                .registerHandler(CommandExecutionException.class,
+                        ExceptionHandler.unwrappingHandler(CommandSyntaxException.class))
+                .registerHandler(CommandSyntaxException.class, context ->
+                        context.context().sender().sendFailure(
+                                ComponentUtils.fromMessage(context.exception().getRawMessage())));
+        ((BrigadierManagerHolder<CommandSourceStack, ?>) commandManager).brigadierManager().registerMapping(
+                new TypeToken<WrappedBrigadierParser<CommandSourceStack, ?>>() {},
+                builder -> builder.to(WrappedBrigadierParser::nativeArgumentType)
+                        .suggestedBy((parser, cloudSuggestions) ->
+                                parser.nativeArgumentType() instanceof ResourceLocationArgument ? cloudSuggestions : null));
+        // End Claude Slop
+        annotationParser.parse(new QuestCommand());
+        annotationParser.parse(new EditorCommand());
     }
 
     public static Logger getLogger() {

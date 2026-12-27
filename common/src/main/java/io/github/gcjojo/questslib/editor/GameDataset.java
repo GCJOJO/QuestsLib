@@ -10,7 +10,10 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.locale.Language;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 import java.util.Collection;
@@ -65,6 +68,23 @@ public final class GameDataset {
         dataset.add("registries", registries);
         dataset.add("tags", tags);
         return dataset;
+    }
+
+    /** Replaces the names by those known by this game, in the language of the player. */
+    public static void localize(JsonObject dataset) {
+        Map<String, Function<ResourceLocation, String>> keys = Map.of(
+                ITEMS, id -> BuiltInRegistries.ITEM.getOptional(id).map(Item::getDescriptionId).orElse(""),
+                BLOCKS, id -> BuiltInRegistries.BLOCK.getOptional(id).map(Block::getDescriptionId).orElse(""),
+                ENTITIES, id -> BuiltInRegistries.ENTITY_TYPE.getOptional(id).map(EntityType::getDescriptionId).orElse(""),
+                BIOMES, id -> id.toLanguageKey("biome"),
+                STRUCTURES, id -> id.toLanguageKey("structure"));
+        Language language = Language.getInstance();
+        JsonObject registries = dataset.getAsJsonObject("registries");
+        keys.forEach((registry, translationKey) -> registries.getAsJsonArray(registry).forEach(element -> {
+            JsonObject entry = element.getAsJsonObject();
+            String key = translationKey.apply(ResourceLocation.parse(entry.get("id").getAsString()));
+            if (language.has(key)) entry.addProperty("name", language.getOrDefault(key));
+        }));
     }
 
     /** Tag id (without #) -> ids of everything in it, nested tags included. */

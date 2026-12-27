@@ -5,6 +5,7 @@ import dev.architectury.event.events.client.ClientTickEvent;
 import dev.architectury.registry.client.keymappings.KeyMappingRegistry;
 import io.github.gcjojo.questslib.client.ClientQuestData;
 import io.github.gcjojo.questslib.client.editor.ItemIconRenderer;
+import io.github.gcjojo.questslib.client.editor.RemoteEditor;
 import io.github.gcjojo.questslib.client.gui.QuestScreen;
 import io.github.gcjojo.questslib.client.gui.hud.QuestHud;
 import io.github.gcjojo.questslib.client.gui.rewards.DefaultRewardDisplays;
@@ -25,6 +26,7 @@ public class QuestsLibClient {
 
         ClientPlayerEvent.CLIENT_PLAYER_QUIT.register(player -> {
             ClientQuestData.clear();
+            RemoteEditor.close();
         });
 
         QuestHud.register();

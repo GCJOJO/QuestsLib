@@ -39,11 +39,17 @@ dependencies {
 
     modImplementation "com.github.GCJOJO.LibLib:LibLib-neoforge:${liblib_version}"
 
+    modImplementation "org.incendo:cloud-neoforge:${cloud_version}"
+    include "org.incendo:cloud-neoforge:${cloud_version}"
+    modImplementation "org.incendo:cloud-annotations:${cloud_annotations_version}"
+    include "org.incendo:cloud-annotations:${cloud_annotations_version}"
+
     forgeRuntimeLibrary "org.incendo:cloud-annotations:${cloud_annotations_version}"
 
     forgeRuntimeLibrary("org.incendo:cloud-core:${cloud_core_version}") { transitive = false }
     forgeRuntimeLibrary("org.incendo:cloud-services:${cloud_core_version}") { transitive = false }
     forgeRuntimeLibrary("org.incendo:cloud-brigadier:${cloud_version}") { transitive = false }
+
 
     forgeRuntimeLibrary "io.leangen.geantyref:geantyref:1.3.16"
 

@@ -12,4 +12,6 @@ dependencies {
     modImplementation "com.github.GCJOJO.LibLib:LibLib-common:${liblib_version}"
 
     modImplementation "org.incendo:cloud-minecraft-modded-common:${cloud_version}"
+    modImplementation "org.incendo:cloud-core:${cloud_core_version}"
+    modImplementation "org.incendo:cloud-annotations:${cloud_annotations_version}"
 }

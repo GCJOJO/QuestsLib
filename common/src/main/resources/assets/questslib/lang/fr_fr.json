@@ -1,0 +1,27 @@
+{
+  "commands.questslib.no_premission": "Vous n'avez pas la permission pour cette commande.",
+  "commands.questslib.quest_not_found": "La quête %s n'a pas pu être trouvée.",
+  "commands.questslib.quest_state_set": "L'état de la quête %s a été changé vers %s",
+  "commands.questslib.reset_successful": "L'état de la quête %s a été réinitialisé.",
+  "commands.questslib.task_set": "Quest %s has been see to task %s",
+  "commands.questslib.task_not_found": "La tâche %s n'a pas été trouvée dans la quête %s",
+  "commands.questslib.self_only" : "Vous ne pouvez voir que votre propre progression",
+
+  "gui.questsoverlay.completed": "Quête terminée.",
+  "gui.questsoverlay.step": "Étape %s/%s",
+  "gui.questsscreen.completed_title": "Terminées",
+  "gui.questsscreen.empty": "Aucune quête pour l'instant... ;(",
+  "gui.questsscreen.header": "Quêtes",
+  "gui.questsscreen.in_progress_title": "En cours",
+  "gui.questsscreen.track": "Suivre",
+  "gui.questsscreen.tracked": "Suivie",
+
+  "key.categories.questslib": "Quests Lib",
+  "key.questslib.open_quests": "Ouvrir menu des quêtes",
+  "key.questslib.toggle_overlay": "Activer / Désactiver l'overlay des quêtes.",
+
+  "questslib.reward.levels": "+%s niveaux",
+  "questslib.reward.loot_table": "Loot Aléatoire",
+  "questslib.reward.points": "+%s XP",
+  "questslib.reward.start_quest": "Nouvelle quête: %s"
+}

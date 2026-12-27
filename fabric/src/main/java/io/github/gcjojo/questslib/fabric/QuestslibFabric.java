@@ -1,10 +1,10 @@
 package io.github.gcjojo.questslib.fabric;
 
-import dev.architectury.event.events.common.CommandRegistrationEvent;
 import io.github.gcjojo.questslib.QuestsLib;
-import io.github.gcjojo.questslib.commands.EditorCommand;
-import io.github.gcjojo.questslib.commands.QuestCommand;
 import net.fabricmc.api.ModInitializer;
+import net.minecraft.commands.CommandSourceStack;
+import org.incendo.cloud.execution.ExecutionCoordinator;
+import org.incendo.cloud.fabric.FabricServerCommandManager;
 
 public final class QuestslibFabric implements ModInitializer {
     @Override
@@ -15,9 +15,9 @@ public final class QuestslibFabric implements ModInitializer {
 
         // Run our common setup.
         QuestsLib.init();
-        CommandRegistrationEvent.EVENT.register(((dispatcher, registry, selection) -> {
-            QuestCommand.registerCommand(dispatcher);
-            EditorCommand.registerCommand(dispatcher);
-        }));
+        FabricServerCommandManager<CommandSourceStack> commandManager =
+                FabricServerCommandManager.createNative(ExecutionCoordinator.simpleCoordinator());
+
+        QuestsLib.registerCommands(commandManager);
     }
 }

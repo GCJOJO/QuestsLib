@@ -4,9 +4,11 @@ import dev.architectury.utils.Env;
 import dev.architectury.utils.EnvExecutor;
 import io.github.gcjojo.questslib.QuestsLib;
 import io.github.gcjojo.questslib.QuestsLibClient;
-import io.github.gcjojo.questslib.neoforge.commands.NeoForgeCommandRegister;
+import net.minecraft.commands.CommandSourceStack;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.common.NeoForge;
+import org.incendo.cloud.SenderMapper;
+import org.incendo.cloud.execution.ExecutionCoordinator;
+import org.incendo.cloud.neoforge.NeoForgeServerCommandManager;
 
 
 @Mod(QuestsLib.MOD_ID)
@@ -16,6 +18,10 @@ public final class QuestslibNeoForge {
         // Run our common setup.
         QuestsLib.init();
         EnvExecutor.runInEnv(Env.CLIENT, () -> QuestsLibClient::initClient);
-        NeoForge.EVENT_BUS.register(new NeoForgeCommandRegister());
+
+        NeoForgeServerCommandManager<CommandSourceStack> commandManager =
+                new NeoForgeServerCommandManager<>(ExecutionCoordinator.simpleCoordinator(), SenderMapper.identity());
+
+        QuestsLib.registerCommands(commandManager);
     }
 }

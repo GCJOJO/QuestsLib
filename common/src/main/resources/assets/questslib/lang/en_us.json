@@ -13,5 +13,13 @@
   "gui.questsscreen.tracked": "Tracked",
   "key.categories.questslib": "Quests Lib",
   "key.questslib.open_quests": "Open quests",
-  "key.questslib.toggle_overlay": "Toggle quest overlay"
+  "key.questslib.toggle_overlay": "Toggle quest overlay",
+
+  "commands.questslib.quest_not_found" : "Quest %s not found",
+  "commands.questslib.no_premission" : "You do not have permission to execute this command.",
+  "commands.questslib.quest_state_set" : "Quest %s has been set to %s",
+  "commands.questslib.task_set" : "Quest %s has been set to task %s",
+  "commands.questslib.reset_successful" : "Quest data has been successfully reset.",
+  "commands.questslib.task_not_found": "Task %s not found in quest %s",
+  "commands.questslib.self_only" : "You can only see your own progression"
 }
