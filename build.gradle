@@ -81,3 +81,29 @@ subprojects {
         }
     }
 }
+
+// Copies ExampleDatapack into every development world (singleplayer saves and dedicated servers).
+// Run it again after changing the datapack, then use /reload in game.
+tasks.register('updateExampleDatapack') {
+    group = 'questslib'
+    description = 'Installs or updates ExampleDatapack in all the development worlds.'
+
+    doLast {
+        def worlds = ['fabric', 'neoforge'].collectMany { loader ->
+            def saves = file("$loader/run/saves").listFiles() ?: []
+            [*saves, file("$loader/run/world")]
+        }.findAll { new File(it, 'level.dat').exists() }
+
+        if (worlds.isEmpty())
+            logger.lifecycle('No development world found, create one first.')
+
+        worlds.each { world ->
+            // sync also removes the files that were deleted from ExampleDatapack
+            project.sync { spec ->
+                spec.from 'ExampleDatapack'
+                spec.into new File(world, 'datapacks/ExampleDatapack')
+            }
+            logger.lifecycle("ExampleDatapack -> ${rootDir.relativePath(world)}")
+        }
+    }
+}
