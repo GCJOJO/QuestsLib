@@ -1,6 +1,7 @@
 package io.github.gcjojo.questslib.editor;
 
 import com.google.gson.*;
+import com.mojang.serialization.JsonOps;
 import io.github.gcjojo.questslib.QuestsLib;
 import net.minecraft.SharedConstants;
 import net.minecraft.resources.FileToIdConverter;
@@ -9,6 +10,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -20,7 +22,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 /**
- * Reads the quest and trigger files of every datapack, and writes the edited ones in a datapack of the current world.
+ * Reads the quest, trigger and predicate files of every datapack, and writes the edited ones in a datapack of the current world.
  * The files of the mods are never modified: the datapack of the editor simply has priority over them.
  * Mod developers can write in their project instead, see {@link EditorOutput}.
  */
@@ -39,7 +41,7 @@ final class QuestFiles {
             file.addProperty("source", resource.sourcePackId());
             file.addProperty("edited", resource.sourcePackId().equals(PACK_ID));
             try {
-                file.add(folder.key, readList(resource));
+                file.add(folder.key, readFile(resource, folder));
             } catch (Exception e) {
                 file.addProperty("error", String.valueOf(e.getMessage()));
             }
@@ -51,10 +53,20 @@ final class QuestFiles {
     private QuestFiles() {
     }
 
-    private static JsonArray readList(Resource resource) throws IOException {
+    private static JsonElement readFile(Resource resource, Folder folder) throws IOException {
         try (Reader reader = resource.openAsReader()) {
-            return JsonParser.parseReader(reader).getAsJsonArray();
+            JsonElement content = JsonParser.parseReader(reader);
+            if (folder.isList && !content.isJsonArray()) throw new IllegalArgumentException("Not a list");
+            return content;
         }
+    }
+
+    /** Uses the codec of the game, so its message says exactly what is wrong. */
+    static void validatePredicates(MinecraftServer server, Map<ResourceLocation, JsonElement> files) {
+        var ops = server.reloadableRegistries().get().createSerializationContext(JsonOps.INSTANCE);
+        files.forEach((id, predicate) -> (predicate.isJsonArray() ? LootItemCondition.DIRECT_CODEC : LootItemCondition.TYPED_CODEC).parse(ops, predicate).error().ifPresent(error -> {
+            throw new IllegalArgumentException("Predicate " + id + ": " + error.message());
+        }));
     }
 
     /**
@@ -115,18 +127,18 @@ final class QuestFiles {
         return id;
     }
 
-    static void write(MinecraftServer server, Map<Folder, Map<ResourceLocation, JsonArray>> files, Map<Folder, List<ResourceLocation>> removed) throws IOException {
+    static void write(MinecraftServer server, Map<Folder, Map<ResourceLocation, ? extends JsonElement>> files, Map<Folder, List<ResourceLocation>> removed) throws IOException {
         Path output = EditorOutput.folder();
         Path pack = output != null ? output : server.getWorldPath(LevelResource.DATAPACK_DIR).resolve(PACK_NAME).toAbsolutePath().normalize();
         // Every path is checked before the first write
-        Map<Path, JsonArray> writes = new TreeMap<>();
+        Map<Path, JsonElement> writes = new TreeMap<>();
         files.forEach((folder, contents) -> contents.forEach((id, content) -> writes.put(resolve(pack, folder, id), content)));
         List<Path> deletions = new ArrayList<>();
         removed.forEach((folder, ids) -> ids.forEach(id -> deletions.add(resolve(pack, folder, id))));
 
         if (output == null)
             writeMeta(pack, SharedConstants.getCurrentVersion().getPackVersion(PackType.SERVER_DATA), "Quests made with the QuestsLib editor");
-        for (Map.Entry<Path, JsonArray> entry : writes.entrySet()) writeJson(entry.getKey(), entry.getValue());
+        for (Map.Entry<Path, JsonElement> entry : writes.entrySet()) writeJson(entry.getKey(), entry.getValue());
         for (Path path : deletions) Files.deleteIfExists(path);
     }
 
@@ -143,15 +155,19 @@ final class QuestFiles {
      * A folder of the datapacks, and the key holding the content of its files in the requests of the editor.
      */
     enum Folder {
-        QUESTS("quests", "quests"),
-        TRIGGERS("quest_triggers", "triggers");
+        QUESTS("quests", "quests", true),
+        TRIGGERS("quest_triggers", "triggers", true),
+        /** Those of the game: one predicate per file */
+        PREDICATES("predicate", "predicate", false);
 
         final String key;
         private final String path;
+        private final boolean isList;
 
-        Folder(String path, String key) {
+        Folder(String path, String key, boolean isList) {
             this.path = path;
             this.key = key;
+            this.isList = isList;
         }
 
         /** @return true if this path, in the data of a namespace, is one of these folders or is inside one */

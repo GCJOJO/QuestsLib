@@ -9,6 +9,8 @@ import java.util.Map;
 
 /**
  * Describes one JSON field of a task or a reward, so the quest editor can draw the right input for it.
+ * <p>
+ * The labels are translation keys, such as "mymod.editor.ring", or plain text if they are in no lang file.
  */
 public final class EditorField {
     private final JsonObject json = new JsonObject();

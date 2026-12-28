@@ -1,6 +1,7 @@
 package io.github.gcjojo.questslib.editor;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import io.github.gcjojo.questslib.QuestsLib;
 import io.github.gcjojo.questslib.quests.serialization.QuestLoader;
@@ -11,6 +12,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * What the quest editor knows about each task and reward type.
+ * <p>
+ * The names can be translation keys, translated in the lang files of the mod which registers them, or plain text.
  * <p>
  * Registering a schema is optional: a type registered in {@link QuestLoader} without one can still be edited as raw JSON.
  */
@@ -36,44 +39,44 @@ public final class EditorSchemas {
 
     private static void registerDefaults() {
         Map<String, String> statTypes = new LinkedHashMap<>();
-        statTypes.put("item", "Item");
-        statTypes.put("craft", "Craft");
-        statTypes.put("placed_blocks", "Placed Blocks");
-        statTypes.put("broken_blocks", "Broken Blocks");
-        statTypes.put("killed_mobs", "Killed Mobs");
+        statTypes.put("item", "questslib.editor.stat_type.item");
+        statTypes.put("craft", "questslib.editor.stat_type.craft");
+        statTypes.put("placed_blocks", "questslib.editor.stat_type.placed_blocks");
+        statTypes.put("broken_blocks", "questslib.editor.stat_type.broken_blocks");
+        statTypes.put("killed_mobs", "questslib.editor.stat_type.killed_mobs");
 
-        registerTask(id("stat"), "Stat Task",
-                EditorField.select("stat_type", "Type", statTypes).required().defaultValue("item"),
-                EditorField.registryBy("target", "Target", "stat_type",
+        registerTask(id("stat"), "questslib.editor.task.stat",
+                EditorField.select("stat_type", "questslib.editor.field.stat_type", statTypes).required().defaultValue("item"),
+                EditorField.registryBy("target", "questslib.editor.field.target", "stat_type",
                         Map.of("placed_blocks", GameDataset.BLOCKS, "broken_blocks", GameDataset.BLOCKS, "killed_mobs", GameDataset.ENTITIES),
                         GameDataset.ITEMS).required().allowTags().defaultValue("minecraft:dirt"),
-                EditorField.number("amount", "Amount").range(1, null).defaultValue(1));
+                EditorField.number("amount", "questslib.editor.field.amount").range(1, null).defaultValue(1));
 
         Map<String, String> locationTypes = new LinkedHashMap<>();
-        locationTypes.put("biome", "Biome");
-        locationTypes.put("structure", "Structure");
+        locationTypes.put("biome", "questslib.editor.location_type.biome");
+        locationTypes.put("structure", "questslib.editor.location_type.structure");
 
-        registerTask(id("location"), "Location Task",
-                EditorField.select("location_type", "Type", locationTypes).required().defaultValue("biome"),
-                EditorField.registryBy("location", "Location", "location_type",
+        registerTask(id("location"), "questslib.editor.task.location",
+                EditorField.select("location_type", "questslib.editor.field.location_type", locationTypes).required().defaultValue("biome"),
+                EditorField.registryBy("location", "questslib.editor.field.location", "location_type",
                         Map.of("structure", GameDataset.STRUCTURES), GameDataset.BIOMES).required().allowTags().defaultValue("minecraft:jungle"));
 
-        registerTask(id("any"), "Any of...", EditorField.taskList("subtasks", "Subtasks").required());
-        registerTask(id("all"), "All of...", EditorField.taskList("subtasks", "Subtasks").required());
-        registerTask(id("manual"), "Manual Task");
-        registerTask(id("dialogue"), "Dialogue Task", EditorField.text("dialogue", "Dialogue").required());
+        registerTask(id("any"), "questslib.editor.task.any", EditorField.taskList("subtasks", "questslib.editor.field.subtasks").required());
+        registerTask(id("all"), "questslib.editor.task.all", EditorField.taskList("subtasks", "questslib.editor.field.subtasks").required());
+        registerTask(id("manual"), "questslib.editor.task.manual");
+        registerTask(id("dialogue"), "questslib.editor.task.dialogue", EditorField.text("dialogue", "questslib.editor.field.dialogue").required());
 
-        registerReward(id("item"), "Item",
-                EditorField.registry("item", "Item", GameDataset.ITEMS).required().defaultValue("minecraft:diamond"),
-                EditorField.number("amount", "Amount").required().range(1, 64).defaultValue(1));
-        registerReward(id("experience"), "Experience",
-                EditorField.number("points", "Points").range(0, null),
-                EditorField.number("levels", "Levels").range(0, null));
-        registerReward(id("loot_table"), "Loot Table",
-                EditorField.registry("loot_table", "Loot Table", GameDataset.LOOT_TABLES).required().defaultValue("minecraft:chests/simple_dungeon"),
-                EditorField.number("max_given_stacks", "Max Given Stacks").range(1, null));
-        registerReward(id("start_quest"), "Start Quest",
-                EditorField.registry("quest", "Quest", GameDataset.QUESTS).required());
+        registerReward(id("item"), "questslib.editor.reward.item",
+                EditorField.registry("item", "questslib.editor.field.item", GameDataset.ITEMS).required().defaultValue("minecraft:diamond"),
+                EditorField.number("amount", "questslib.editor.field.amount").required().range(1, 64).defaultValue(1));
+        registerReward(id("experience"), "questslib.editor.reward.experience",
+                EditorField.number("points", "questslib.editor.field.points").range(0, null),
+                EditorField.number("levels", "questslib.editor.field.levels").range(0, null));
+        registerReward(id("loot_table"), "questslib.editor.reward.loot_table",
+                EditorField.registry("loot_table", "questslib.editor.field.loot_table", GameDataset.LOOT_TABLES).required().defaultValue("minecraft:chests/simple_dungeon"),
+                EditorField.number("max_given_stacks", "questslib.editor.field.max_given_stacks").range(1, null));
+        registerReward(id("start_quest"), "questslib.editor.reward.start_quest",
+                EditorField.registry("quest", "questslib.editor.field.quest", GameDataset.QUESTS).required());
     }
 
     private static ResourceLocation id(String path) {
@@ -99,17 +102,28 @@ public final class EditorSchemas {
 
             JsonArray fields = new JsonArray();
             if (isTask) {
-                fields.add(EditorField.text("id", "Task ID").required().toJson());
-                fields.add(EditorField.translatable("name", "Name").toJson());
-                fields.add(EditorField.translatable("description", "Description").multiline().toJson());
-                fields.add(EditorField.bool("required", "Required").subtaskOnly().defaultValue(true).toJson());
+                fields.add(EditorField.text("id", "questslib.editor.field.id").required().toJson());
+                fields.add(EditorField.translatable("name", "questslib.editor.field.name").toJson());
+                fields.add(EditorField.translatable("description", "questslib.editor.field.description").multiline().toJson());
+                fields.add(EditorField.bool("required", "questslib.editor.field.required").subtaskOnly().defaultValue(true).toJson());
             }
             if (schema != null) schema.fields().forEach(field -> fields.add(field.toJson()));
-            if (isTask) fields.add(EditorField.rewardList("rewards", "Task Rewards").toJson());
+            if (isTask) fields.add(EditorField.rewardList("rewards", "questslib.editor.field.rewards").toJson());
             json.add("fields", fields);
             result.add(json);
         }
         return result;
+    }
+
+    /** @return every name used in the result of {@link #toJson} */
+    static Set<String> labels(JsonElement json) {
+        Set<String> labels = new TreeSet<>();
+        if (json.isJsonArray()) json.getAsJsonArray().forEach(element -> labels.addAll(labels(element)));
+        else if (json.isJsonObject()) json.getAsJsonObject().entrySet().forEach(entry -> {
+            if (entry.getKey().equals("label")) labels.add(entry.getValue().getAsString());
+            else labels.addAll(labels(entry.getValue()));
+        });
+        return labels;
     }
 
     private record Schema(String label, List<EditorField> fields) {

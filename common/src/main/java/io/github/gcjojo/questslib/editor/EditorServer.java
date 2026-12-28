@@ -27,6 +27,7 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.HexFormat;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.*;
 import java.util.function.Function;
 
@@ -49,6 +50,9 @@ public final class EditorServer {
     /** Draws an item as a PNG. Only set on the client. */
     @Setter
     private static Function<ItemStack, CompletableFuture<byte[]>> iconRenderer;
+    /** Translates the names given by the mods. The client replaces it, to also use its resource packs. */
+    @Setter
+    private static Function<Set<String>, JsonObject> labelTranslator = EditorLabels::fromMods;
     private static EditorServer running;
 
     static {
@@ -168,6 +172,8 @@ public final class EditorServer {
 
     private void sendState(HttpExchange exchange, JsonObject state) throws IOException {
         revision = state.get("revision").getAsString();
+        JsonObject schemas = state.getAsJsonObject("schemas");
+        schemas.add("labels", labelTranslator.apply(EditorSchemas.labels(schemas)));
         sendJson(exchange, 200, state);
     }
 
