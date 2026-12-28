@@ -7,6 +7,15 @@ architectury {
     neoForge()
 }
 
+def exampleDatapack = rootProject.file('ExampleDatapack').absolutePath
+
+loom {
+    runs.configureEach {
+        // The quest editor saves in ExampleDatapack, which is loaded in every development world
+        property 'questslib.editor.output', exampleDatapack
+    }
+}
+
 configurations {
     common {
         canBeResolved = true

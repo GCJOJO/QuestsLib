@@ -22,10 +22,12 @@ import java.util.stream.Stream;
 /**
  * Reads the quest and trigger files of every datapack, and writes the edited ones in a datapack of the current world.
  * The files of the mods are never modified: the datapack of the editor simply has priority over them.
+ * Mod developers can write in their project instead, see {@link EditorOutput}.
  */
 final class QuestFiles {
     private static final String PACK_NAME = "questslib_editor";
-    private static final String PACK_ID = "file/" + PACK_NAME;
+    /** The pack edited by the editor */
+    private static final String PACK_ID = EditorOutput.folder() == null ? "file/" + PACK_NAME : EditorOutput.PACK_ID;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     static JsonArray read(MinecraftServer server, Folder folder) {
@@ -114,14 +116,16 @@ final class QuestFiles {
     }
 
     static void write(MinecraftServer server, Map<Folder, Map<ResourceLocation, JsonArray>> files, Map<Folder, List<ResourceLocation>> removed) throws IOException {
-        Path pack = server.getWorldPath(LevelResource.DATAPACK_DIR).resolve(PACK_NAME).toAbsolutePath().normalize();
+        Path output = EditorOutput.folder();
+        Path pack = output != null ? output : server.getWorldPath(LevelResource.DATAPACK_DIR).resolve(PACK_NAME).toAbsolutePath().normalize();
         // Every path is checked before the first write
         Map<Path, JsonArray> writes = new TreeMap<>();
         files.forEach((folder, contents) -> contents.forEach((id, content) -> writes.put(resolve(pack, folder, id), content)));
         List<Path> deletions = new ArrayList<>();
         removed.forEach((folder, ids) -> ids.forEach(id -> deletions.add(resolve(pack, folder, id))));
 
-        writeMeta(pack, SharedConstants.getCurrentVersion().getPackVersion(PackType.SERVER_DATA), "Quests made with the QuestsLib editor");
+        if (output == null)
+            writeMeta(pack, SharedConstants.getCurrentVersion().getPackVersion(PackType.SERVER_DATA), "Quests made with the QuestsLib editor");
         for (Map.Entry<Path, JsonArray> entry : writes.entrySet()) writeJson(entry.getKey(), entry.getValue());
         for (Path path : deletions) Files.deleteIfExists(path);
     }
@@ -149,6 +153,13 @@ final class QuestFiles {
             this.path = path;
             this.key = key;
         }
+
+        /** @return true if this path, in the data of a namespace, is one of these folders or is inside one */
+        static boolean contains(String path) {
+            for (Folder folder : values())
+                if (path.equals(folder.path) || path.startsWith(folder.path + "/")) return true;
+            return false;
+        }
     }
 
     static CompletableFuture<Void> reload(MinecraftServer server) {
@@ -166,13 +177,19 @@ final class QuestFiles {
         return server.getServerDirectory().resolve("resourcepacks").resolve(PACK_NAME).toAbsolutePath().normalize();
     }
 
-    private static Path langFolder(MinecraftServer server) {
-        return resourcePack(server).resolve("assets").resolve(PACK_NAME).resolve("lang");
+    private static Path langFolder(Path pack) {
+        return pack.resolve("assets").resolve(PACK_NAME).resolve("lang");
     }
 
     static JsonObject readTranslations(MinecraftServer server) {
+        Path output = EditorOutput.folder();
+        // The project has no translations before the first save: keep the ones of the resource pack
+        if (output != null && Files.isDirectory(langFolder(output))) return readTranslations(langFolder(output));
+        return readTranslations(langFolder(resourcePack(server)));
+    }
+
+    private static JsonObject readTranslations(Path folder) {
         JsonObject translations = new JsonObject();
-        Path folder = langFolder(server);
         if (!Files.isDirectory(folder)) return translations;
         try (Stream<Path> paths = Files.list(folder)) {
             for (Path path : paths.filter(p -> p.toString().endsWith(".json")).sorted().toList()) {
@@ -196,13 +213,21 @@ final class QuestFiles {
     }
 
     static void writeTranslations(MinecraftServer server, JsonObject translations) throws IOException {
-        if (translations.isEmpty() && !Files.isDirectory(langFolder(server))) return;
+        Path pack = resourcePack(server);
+        if (!translations.isEmpty() || Files.isDirectory(langFolder(pack)))
+            writeMeta(pack, SharedConstants.getCurrentVersion().getPackVersion(PackType.CLIENT_RESOURCES), "Translations made with the QuestsLib editor");
+        writeTranslations(langFolder(pack), translations);
 
-        writeMeta(resourcePack(server), SharedConstants.getCurrentVersion().getPackVersion(PackType.CLIENT_RESOURCES), "Translations made with the QuestsLib editor");
-        for (String locale : readTranslations(server).keySet())
-            if (!translations.has(locale)) Files.deleteIfExists(langFolder(server).resolve(locale + ".json"));
+        // The game only sees the translations of the project after a build, so they are also kept in the resource pack
+        Path output = EditorOutput.folder();
+        if (output != null) writeTranslations(langFolder(output), translations);
+    }
+
+    private static void writeTranslations(Path folder, JsonObject translations) throws IOException {
+        for (String locale : readTranslations(folder).keySet())
+            if (!translations.has(locale)) Files.deleteIfExists(folder.resolve(locale + ".json"));
         for (Map.Entry<String, JsonElement> entry : translations.entrySet())
-            writeJson(langFolder(server).resolve(entry.getKey() + ".json"), entry.getValue());
+            writeJson(folder.resolve(entry.getKey() + ".json"), entry.getValue());
     }
 
     private static void writeMeta(Path pack, int format, String description) throws IOException {
