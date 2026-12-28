@@ -39,47 +39,47 @@ jobs:
             neoforge/build/libs/!(*-@(dev-shadow|sources|dev|javadoc)).jar \
             --clobber
 
-#      - name: Publish Fabric
-#        uses: Kir-Antipov/mc-publish@v3.3
-#        with:
-#          modrinth-id: ${{ vars.MODRINTH_ID }}
-#          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
-#          curseforge-id: ${{ vars.CURSEFORGE_ID }}
-#          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
-#
-#          files: fabric/build/libs/!(*-@(dev-shadow|sources|dev|javadoc)).jar
-#
-#          name: QuestsLib Fabric ${{ github.event.release.tag_name }}
-#          version-type: release
-#          changelog: ${{ github.event.release.body }}
-#
-#          loaders: fabric
-#          game-versions: 1.21.1
-#          java: 21
-#
-#          dependencies: |
-#            fabric-api(required){modrinth:P7dR8mSH}{curseforge:306612}
-#            architectury-api(required){modrinth:lhGA9TYQ}{curseforge:419699}
-#            liblib(required){modrinth:4jMHdHCF}{curseforge:1774316}
-#
-#      - name: Publish NeoForge
-#        uses: Kir-Antipov/mc-publish@v3.3
-#        with:
-#          modrinth-id: ${{ vars.MODRINTH_ID }}
-#          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
-#          curseforge-id: ${{ vars.CURSEFORGE_ID }}
-#          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
-#
-#          files: neoforge/build/libs/!(*-@(dev-shadow|sources|dev|javadoc)).jar
-#
-#          name: QuestsLib NeoForge ${{ github.event.release.tag_name }}
-#          version-type: release
-#          changelog: ${{ github.event.release.body }}
-#
-#          loaders: neoforge
-#          game-versions: 1.21.1
-#          java: 21
-#
-#          dependencies: |
-#            architectury-api(required){modrinth:lhGA9TYQ}{curseforge:419699}
-#            liblib(required){modrinth:4jMHdHCF}{curseforge:1774316}
+      - name: Publish Fabric
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: ${{ vars.MODRINTH_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          curseforge-id: ${{ vars.CURSEFORGE_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+
+          files: fabric/build/libs/!(*-@(dev-shadow|sources|dev|javadoc)).jar
+
+          name: QuestsLib Fabric ${{ github.event.release.tag_name }}
+          version-type: release
+          changelog: ${{ github.event.release.body }}
+
+          loaders: fabric
+          game-versions: 1.21.1
+          java: 21
+
+          dependencies: |
+            fabric-api(required){modrinth:P7dR8mSH}{curseforge:306612}
+            architectury-api(required){modrinth:lhGA9TYQ}{curseforge:419699}
+            liblib(required){modrinth:4jMHdHCF}{curseforge:1774316}
+
+      - name: Publish NeoForge
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: ${{ vars.MODRINTH_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          curseforge-id: ${{ vars.CURSEFORGE_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+
+          files: neoforge/build/libs/!(*-@(dev-shadow|sources|dev|javadoc)).jar
+
+          name: QuestsLib NeoForge ${{ github.event.release.tag_name }}
+          version-type: release
+          changelog: ${{ github.event.release.body }}
+
+          loaders: neoforge
+          game-versions: 1.21.1
+          java: 21
+
+          dependencies: |
+            architectury-api(required){modrinth:lhGA9TYQ}{curseforge:419699}
+            liblib(required){modrinth:4jMHdHCF}{curseforge:1774316}

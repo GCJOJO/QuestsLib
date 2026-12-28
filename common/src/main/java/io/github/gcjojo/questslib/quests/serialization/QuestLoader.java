@@ -1,34 +1,31 @@
 package io.github.gcjojo.questslib.quests.serialization;
 
 import com.google.gson.*;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
+import com.mojang.serialization.MapCodec;
 import io.github.gcjojo.questslib.QuestsLib;
 import io.github.gcjojo.questslib.quests.Quest;
 import io.github.gcjojo.questslib.quests.QuestTask;
 import io.github.gcjojo.questslib.quests.QuestsManager;
-import io.github.gcjojo.questslib.quests.conditions.QuestCondition;
-import io.github.gcjojo.questslib.quests.factory.QuestRewardFactory;
 import io.github.gcjojo.questslib.quests.factory.QuestTaskDataRegistry;
 import io.github.gcjojo.questslib.quests.rewards.*;
 import io.github.gcjojo.questslib.quests.tasks.*;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
-import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
 
-import java.lang.reflect.InvocationTargetException;
 import java.util.*;
 
 public class QuestLoader extends SimpleJsonResourceReloadListener {
 
-    private static final Map<ResourceLocation, Class<? extends QuestTask>> questTaskClasses = new HashMap<>();
-    private static final Map<ResourceLocation, QuestRewardFactory<? extends QuestReward>> questRewardFactories = new HashMap<>();
     private static final Map<ResourceLocation, StreamCodec<RegistryFriendlyByteBuf, ? extends QuestTask>> taskStreamCodecs = new HashMap<>();
+    private static final Map<ResourceLocation, MapCodec<? extends QuestTask>> taskCodecs = new HashMap<>();
     private static final Map<ResourceLocation, StreamCodec<RegistryFriendlyByteBuf, ? extends QuestReward>> rewardStreamCodecs = new HashMap<>();
+    private static final Map<ResourceLocation, MapCodec<? extends QuestReward>> rewardCodecs = new HashMap<>();
 
     private static final Gson GSON = new GsonBuilder().create();
 
@@ -37,12 +34,12 @@ public class QuestLoader extends SimpleJsonResourceReloadListener {
     }
 
     public static void registerDefaultTaskClasses() {
-        registerTaskClass(StatTask.TYPE_ID, StatTask.class, StatTask.STREAM_CODEC);
-        registerTaskClass(LocationTask.TYPE_ID, LocationTask.class, LocationTask.STREAM_CODEC);
-        registerTaskClass(AnyTask.TYPE_ID, AnyTask.class, AnyTask.STREAM_CODEC);
-        registerTaskClass(AllTask.TYPE_ID, AllTask.class, AllTask.STREAM_CODEC);
-        registerTaskClass(ManualTask.TYPE_ID, ManualTask.class, ManualTask.STREAM_CODEC);
-        registerTaskClass(DialogueTask.TYPE_ID, DialogueTask.class, DialogueTask.STREAM_CODEC);
+        registerTask(StatTask.TYPE_ID, StatTask.CODEC, StatTask.STREAM_CODEC);
+        registerTask(LocationTask.TYPE_ID, LocationTask.CODEC, LocationTask.STREAM_CODEC);
+        registerTask(AnyTask.TYPE_ID, AnyTask.CODEC, AnyTask.STREAM_CODEC);
+        registerTask(AllTask.TYPE_ID, AllTask.CODEC, AllTask.STREAM_CODEC);
+        registerTask(ManualTask.TYPE_ID, ManualTask.CODEC, ManualTask.STREAM_CODEC);
+        registerTask(DialogueTask.TYPE_ID, DialogueTask.CODEC, DialogueTask.STREAM_CODEC);
 
         QuestTaskDataRegistry.register(StatTask.class, StatTask.StatTaskData::new);
         QuestTaskDataRegistry.register(LocationTask.class, LocationTask.LocationTaskData::new);
@@ -53,126 +50,55 @@ public class QuestLoader extends SimpleJsonResourceReloadListener {
     }
 
     public static void registerDefaultRewards() {
-        registerReward(ItemReward.TYPE_ID, ItemReward::new, ItemReward.STREAM_CODEC);
-        registerReward(ExperienceReward.TYPE_ID, ExperienceReward::new, ExperienceReward.STREAM_CODEC);
-        registerReward(LootTableReward.TYPE_ID, LootTableReward::new, LootTableReward.STREAM_CODEC);
-        registerReward(StartQuestReward.TYPE_ID, StartQuestReward::new, StartQuestReward.STREAM_CODEC);
+        registerReward(ItemReward.TYPE_ID, ItemReward.CODEC, ItemReward.STREAM_CODEC);
+        registerReward(ExperienceReward.TYPE_ID, ExperienceReward.CODEC, ExperienceReward.STREAM_CODEC);
+        registerReward(LootTableReward.TYPE_ID, LootTableReward.CODEC, LootTableReward.STREAM_CODEC);
+        registerReward(StartQuestReward.TYPE_ID, StartQuestReward.CODEC, StartQuestReward.STREAM_CODEC);
     }
 
-    public static <T extends QuestTask> void registerTaskClass(ResourceLocation taskId, Class<? extends QuestTask> taskClass,
-                                                               StreamCodec<RegistryFriendlyByteBuf, T> streamCodec) {
-        questTaskClasses.putIfAbsent(taskId, taskClass);
+    public static <T extends QuestTask> void registerTask(ResourceLocation taskId,
+                                                          MapCodec<T> codec,
+                                                          StreamCodec<RegistryFriendlyByteBuf, T> streamCodec) {
+        taskCodecs.putIfAbsent(taskId, codec);
         taskStreamCodecs.putIfAbsent(taskId, streamCodec);
     }
 
-    public static <T extends QuestReward> void registerReward(ResourceLocation rewardId, QuestRewardFactory<? extends QuestReward> factory,
+    public static <T extends QuestReward> void registerReward(ResourceLocation rewardId,
+                                                              MapCodec<T> codec,
                                                               StreamCodec<RegistryFriendlyByteBuf, T> streamCodec) {
-        questRewardFactories.putIfAbsent(rewardId, factory);
+        rewardCodecs.putIfAbsent(rewardId, codec);
         rewardStreamCodecs.putIfAbsent(rewardId, streamCodec);
     }
 
     public static Set<ResourceLocation> getTaskTypes() {
-        return Set.copyOf(questTaskClasses.keySet());
+        return Set.copyOf(taskCodecs.keySet());
     }
 
     public static Set<ResourceLocation> getRewardTypes() {
-        return Set.copyOf(questRewardFactories.keySet());
+        return Set.copyOf(rewardCodecs.keySet());
     }
 
-    public static Optional<Quest> loadQuest(JsonObject json) {
-        ResourceLocation questId;
-        if (!json.has("id") || (questId = ResourceLocation.tryParse(json.get("id").getAsString())) == null) {
-            QuestsLib.getLogger().error("No id provided for quest !");
-            return Optional.empty();
-        }
-        Component questName;
-        if (json.has("name"))
-            questName = Component.translatable(json.get("name").getAsString());
-        else
-            questName = Component.empty();
-
-        Component questDescription;
-        if (json.has("description"))
-            questDescription = Component.translatable(json.get("description").getAsString());
-        else
-            questDescription = Component.empty();
-
-        List<QuestTask> tasks = new ArrayList<>();
-
-        if (json.has("tasks")) {
-            json.get("tasks").getAsJsonArray().forEach(element -> {
-                JsonObject obj = element.getAsJsonObject();
-                constructTask(obj).ifPresent(tasks::add);
-            });
-        }
-
-        List<QuestReward> rewards = new ArrayList<>();
-
-        if (json.has("rewards")) {
-            json.get("rewards").getAsJsonArray().forEach(rewardJson -> {
-                JsonObject rewardData = rewardJson.getAsJsonObject();
-                if (!rewardData.has("reward")) return;
-
-                String rewardIdString = rewardData.get("reward").getAsString();
-                ResourceLocation rewardId = ResourceLocation.tryParse(rewardIdString);
-                constructReward(rewardId, rewardData).ifPresent(rewards::add);
-            });
-        }
-
-        List<QuestCondition> requires = List.of();
-        if(json.has("requires")) {
-            var result = QuestCondition.CODEC.listOf().parse(JsonOps.INSTANCE, json.get("requires"));
-            if(result.error().isPresent()) {
-                QuestsLib.getLogger().error("Invalid condition for quest {} : {}", questId, result.error().get().message());
-                return Optional.empty();
-            }
-            requires = result.getOrThrow();
-        }
-
-        boolean autoStart = GsonHelper.getAsBoolean(json, "auto_start", false);
-
-        Quest quest = new Quest(questId, questName, questDescription, tasks, rewards, requires, autoStart);
-        quest.source = json.deepCopy();
-        return Optional.of(quest);
+    public static DataResult<MapCodec<? extends QuestTask>> getTaskCodec(ResourceLocation taskId) {
+        MapCodec<? extends QuestTask> codec = taskCodecs.get(taskId);
+        return codec != null
+                ? DataResult.success(codec)
+                : DataResult.error(() -> "Unknown task type " + taskId);
     }
 
-    public static Optional<QuestTask> constructTask(JsonObject json) {
-        String taskType;
-        if (!json.has("task") || (taskType = json.get("task").getAsString()) == null) {
-            QuestsLib.getLogger().error("No Task Type provided.");
-            return Optional.empty();
-        }
-
-        ResourceLocation taskTypeId = ResourceLocation.tryParse(taskType);
-        if (!questTaskClasses.containsKey(taskTypeId)) {
-            QuestsLib.getLogger().error("Invalid Task Type {}.", taskType);
-            return Optional.empty();
-        }
-
-        Class<? extends QuestTask> taskClass = questTaskClasses.get(taskTypeId);
-        try {
-            QuestTask task = taskClass.getConstructor(JsonObject.class).newInstance(json);
-            if(task.getTaskId() == null)
-            {
-                QuestsLib.getLogger().error("Task {} has no valid id.", taskType);
-                return Optional.empty();
-            }
-            return Optional.of(task);
-        } catch (InstantiationException | IllegalAccessException | NoSuchMethodException |
-                 InvocationTargetException e) {
-            QuestsLib.printException(String.format("Unable to create task %s", taskType), e);
-            return Optional.empty();
-        }
+    public static DataResult<MapCodec<? extends QuestReward>> getRewardCodec(ResourceLocation rewardId) {
+        MapCodec<? extends QuestReward> codec = rewardCodecs.get(rewardId);
+        return codec != null
+                ? DataResult.success(codec)
+                : DataResult.error(() -> "Unknown reward type " + rewardId);
     }
 
-    public static Optional<QuestReward> constructReward(ResourceLocation rewardId, JsonObject json) {
-        if (!questRewardFactories.containsKey(rewardId)) return Optional.empty();
-        try {
-            return Optional.ofNullable(questRewardFactories.get(rewardId).create(json));
-        } catch (RuntimeException e) {
-            QuestsLib.getLogger().error("Unable to create reward {}\n{}", rewardId, e.toString());
-            return Optional.empty();
-        }
+    public static Optional<Quest> loadQuest(ResourceLocation file, JsonElement json) {
+        DataResult<Quest> result = Quest.CODEC.codec().parse(JsonOps.INSTANCE, json);
+        result.ifError(error -> {
+            String questId = json instanceof JsonObject object && object.has("id") ? object.get("id").toString() : "without id";
+            QuestsLib.getLogger().error("Cannot load quest {} in {} : {}", questId, file, error.message());
+        });
+        return result.result();
     }
 
     @Override
@@ -184,7 +110,7 @@ public class QuestLoader extends SimpleJsonResourceReloadListener {
                 .forEach(entry -> {
                     try {
                         JsonArray json = (JsonArray) entry.getValue();
-                        json.forEach(questJson -> loadQuest(questJson.getAsJsonObject()).ifPresent(quest -> {
+                        json.forEach(questJson -> loadQuest(entry.getKey(), questJson).ifPresent(quest -> {
                             Quest previous = merged.put(quest.getQuestId(), quest);
                             if (previous != null)
                                 QuestsLib.getLogger().warn("WARNING IN FILE {} : Quest {} has already been defined.", entry.getKey(), quest.getQuestId());

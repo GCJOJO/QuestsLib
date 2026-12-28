@@ -13,9 +13,9 @@ public class PlayerTriggerData {
     private final @Nullable CompoundTag unresolvedNbt;
 
     public PlayerTriggerData(QuestTrigger trigger) {
-        triggerId = trigger.getTriggerId();
-        taskId = trigger.getTriggerTask().getTaskId();
-        triggerData = trigger.getTriggerTask().getNewTaskData();
+        triggerId = trigger.triggerId();
+        taskId = trigger.triggerTask().getTaskId();
+        triggerData = trigger.triggerTask().getNewTaskData();
         unresolvedNbt = null;
     }
 

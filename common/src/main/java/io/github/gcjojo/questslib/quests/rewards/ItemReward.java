@@ -1,7 +1,8 @@
 package io.github.gcjojo.questslib.quests.rewards;
 
-import com.google.gson.JsonObject;
-import io.github.gcjojo.liblib.utils.MathUtils;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.gcjojo.questslib.QuestsLib;
 import lombok.Getter;
 import net.minecraft.core.registries.Registries;
@@ -29,19 +30,12 @@ public class ItemReward extends QuestReward {
             ItemReward::new
     );
 
-    public ItemReward(JsonObject json) {
-        super(json);
-        if (json.has("item"))
-            itemId = ResourceLocation.tryParse(json.get("item").getAsString());
-        if (json.has("amount"))
-            amount = MathUtils.clamp(json.get("amount").getAsInt(), 0, 64);
-
-        if (itemId == null)
-            throw new IllegalArgumentException("Item reward has no valid item");
-    }
+    public static final MapCodec<ItemReward> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            ResourceLocation.CODEC.fieldOf("item").forGetter(ItemReward::getItemId),
+            Codec.intRange(1, 64).optionalFieldOf("amount", 1).forGetter(ItemReward::getAmount)
+    ).apply(instance, ItemReward::new));
 
     protected ItemReward(ResourceLocation itemId, int amount) {
-        super(new JsonObject());
         this.itemId = itemId;
         this.amount = amount;
     }

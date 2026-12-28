@@ -1,6 +1,6 @@
 package io.github.gcjojo.questslib.quests.tasks;
 
-import com.google.gson.JsonObject;
+import com.mojang.serialization.MapCodec;
 import io.github.gcjojo.questslib.QuestsLib;
 import io.github.gcjojo.questslib.quests.QuestTask;
 import io.github.gcjojo.questslib.quests.enums.TaskType;
@@ -14,6 +14,8 @@ import org.jetbrains.annotations.NotNull;
 public class ManualTask extends QuestTask {
     public static final ResourceLocation TYPE_ID = QuestsLib.id("manual");
 
+    public static final MapCodec<ManualTask> CODEC = TaskInfo.MAP_CODEC.xmap(ManualTask::new, ManualTask::getInfo);
+
     public static final StreamCodec<RegistryFriendlyByteBuf, ManualTask> STREAM_CODEC = StreamCodec.composite(
             TaskInfo.STREAM_CODEC, ManualTask::getInfo,
             ManualTask::new
@@ -21,10 +23,6 @@ public class ManualTask extends QuestTask {
 
     public ManualTask(TaskInfo info) {
         super(info);
-    }
-
-    public ManualTask(JsonObject json) {
-        super(json);
     }
 
     @Override

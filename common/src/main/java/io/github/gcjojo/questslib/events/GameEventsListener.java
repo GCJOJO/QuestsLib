@@ -102,7 +102,7 @@ public class GameEventsListener {
         if (progress == null) return;
 
         List.copyOf(QuestsManager.getTriggers().values()).forEach(trigger -> {
-            ResourceLocation questId = trigger.getQuestId();
+            ResourceLocation questId = trigger.questId();
             if (QuestsManager.getQuest(questId).isEmpty()) return;
 
             PlayerQuestData quest = QuestsManager.getPlayerQuests(player).get(questId);
@@ -110,13 +110,13 @@ public class GameEventsListener {
 
             if(!QuestsManager.isAvailable(player, questId)) return;
 
-            PlayerTriggerData data = progress.computeIfAbsent(trigger.getTriggerId(), id -> new PlayerTriggerData(trigger));
+            PlayerTriggerData data = progress.computeIfAbsent(trigger.triggerId(), id -> new PlayerTriggerData(trigger));
             if (!data.isResolved()) return;
 
-            updateTaskData(player, trigger.getTriggerTask(), data.getTriggerData(), check, update);
+            updateTaskData(player, trigger.triggerTask(), data.getTriggerData(), check, update);
             if (!data.getTriggerData().checkProgression()) return;
 
-            progress.remove(trigger.getTriggerId());
+            progress.remove(trigger.triggerId());
             QuestsManager.startQuest(player, questId);
         });
     }

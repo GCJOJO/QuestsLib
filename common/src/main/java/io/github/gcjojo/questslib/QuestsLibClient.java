@@ -4,6 +4,7 @@ import dev.architectury.event.events.client.ClientPlayerEvent;
 import dev.architectury.event.events.client.ClientTickEvent;
 import dev.architectury.registry.client.keymappings.KeyMappingRegistry;
 import io.github.gcjojo.questslib.client.ClientQuestData;
+import io.github.gcjojo.questslib.client.editor.ClientEditorLabels;
 import io.github.gcjojo.questslib.client.editor.ItemIconRenderer;
 import io.github.gcjojo.questslib.client.editor.RemoteEditor;
 import io.github.gcjojo.questslib.client.gui.QuestScreen;
@@ -22,6 +23,7 @@ public class QuestsLibClient {
     public static void initClient() {
         QuestsClientNetwork.registerClientPackets();
         EditorServer.setIconRenderer(ItemIconRenderer::render);
+        EditorServer.setLabelTranslator(ClientEditorLabels::translate);
         DefaultRewardDisplays.register();
 
         ClientPlayerEvent.CLIENT_PLAYER_QUIT.register(player -> {

@@ -1,6 +1,6 @@
 package io.github.gcjojo.questslib.quests.rewards;
 
-import com.google.gson.JsonObject;
+import com.mojang.serialization.MapCodec;
 import io.github.gcjojo.questslib.QuestsLib;
 import io.github.gcjojo.questslib.quests.QuestsManager;
 import io.github.gcjojo.questslib.quests.enums.QuestCompletionState;
@@ -22,17 +22,9 @@ public class StartQuestReward extends QuestReward {
             StartQuestReward::new
     );
 
-    public StartQuestReward(JsonObject json) {
-        super(json);
-        if (json.has("quest"))
-            questId = ResourceLocation.tryParse(json.get("quest").getAsString());
-
-        if (questId == null)
-            throw new IllegalArgumentException("Start Quest reward has no valid item");
-    }
+    public static final MapCodec<StartQuestReward> CODEC = ResourceLocation.CODEC.fieldOf("quest").xmap(StartQuestReward::new, StartQuestReward::getQuestId);
 
     protected StartQuestReward(@Nullable ResourceLocation questId) {
-        super(new JsonObject());
         this.questId = questId;
     }
 

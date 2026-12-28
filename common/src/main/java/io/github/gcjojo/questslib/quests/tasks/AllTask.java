@@ -1,7 +1,8 @@
 package io.github.gcjojo.questslib.quests.tasks;
 
 import com.google.common.util.concurrent.AtomicDouble;
-import com.google.gson.JsonObject;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.gcjojo.liblib.utils.MathUtils;
 import io.github.gcjojo.questslib.QuestsLib;
 import io.github.gcjojo.questslib.quests.QuestTask;
@@ -18,6 +19,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class AllTask extends CompositeTask {
     public static final ResourceLocation TYPE_ID = QuestsLib.id("all");
 
+    public static final MapCodec<AllTask> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            TaskInfo.MAP_CODEC.forGetter(AllTask::getInfo),
+            SUBTASKS_CODEC.fieldOf("subtasks").forGetter(AllTask::getSubtasks)
+    ).apply(instance, AllTask::new));
+
     public static final StreamCodec<RegistryFriendlyByteBuf, AllTask> STREAM_CODEC = StreamCodec.composite(
             TaskInfo.STREAM_CODEC, AllTask::getInfo,
             SUBTASKS_STREAM_CODEC, AllTask::getSubtasks,
@@ -33,10 +39,6 @@ public class AllTask extends CompositeTask {
         super(taskId, taskName, taskDescription, subtasks);
 
         this.taskDataClass = AllTaskData.class;
-    }
-
-    public AllTask(JsonObject json) {
-        super(json);
     }
 
     @Override

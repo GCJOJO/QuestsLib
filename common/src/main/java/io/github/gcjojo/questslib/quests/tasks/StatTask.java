@@ -1,12 +1,16 @@
 package io.github.gcjojo.questslib.quests.tasks;
 
-import com.google.gson.JsonObject;
 import com.mojang.datafixers.util.Either;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.gcjojo.liblib.utils.MathUtils;
 import io.github.gcjojo.questslib.QuestsLib;
 import io.github.gcjojo.questslib.quests.QuestTask;
 import io.github.gcjojo.questslib.quests.enums.StatTaskType;
 import io.github.gcjojo.questslib.quests.enums.TaskType;
+import io.github.gcjojo.questslib.quests.serialization.QuestCodecs;
 import lombok.Getter;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -30,6 +34,15 @@ public class StatTask extends QuestTask {
     protected Either<ResourceLocation, TagTarget> target;
     protected int amount;
     protected StatTaskType statType;
+
+    public static final MapCodec<StatTask> CODEC = RecordCodecBuilder.<StatTask>mapCodec(instance -> instance.group(
+                    TaskInfo.MAP_CODEC.forGetter(StatTask::getInfo),
+                    QuestCodecs.ID_OR_TAG.fieldOf("target").forGetter(StatTask::getTargetString),
+                    Codec.INT.optionalFieldOf("amount", 1).forGetter(StatTask::getAmount),
+                    StatTaskType.CODEC.fieldOf("stat_type").forGetter(StatTask::getStatType))
+            .apply(instance, StatTask::new)).validate(task -> task.getTarget() != null
+                ? DataResult.success(task)
+                : DataResult.error(() -> "Stat Task " + task.getTaskId() + " has no valid target."));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, StatTask> STREAM_CODEC = StreamCodec.composite(
             TaskInfo.STREAM_CODEC, StatTask::getInfo,
@@ -60,28 +73,6 @@ public class StatTask extends QuestTask {
         this.target = target;
         this.amount = amount;
         this.statType = type;
-
-        this.taskDataClass = StatTaskData.class;
-    }
-
-    public StatTask(JsonObject object) {
-        super(object);
-
-        if(!object.has("stat_type"))
-            throw new IllegalArgumentException("Cannot parse task " + taskId + " : no field \"stat_type\" found.");
-
-        if(!object.has("target"))
-            throw new IllegalArgumentException("Cannot parse task " + taskId + " : no field \"target\" found.");
-
-        this.statType = StatTaskType.fromId(object.get("stat_type").getAsString());
-        this.target = parseTarget(object.get("target").getAsString(), statType);
-        this.amount = 1;
-
-        if (object.has("amount"))
-            this.amount = object.get("amount").getAsInt();
-
-        if (target == null)
-            throw new IllegalArgumentException("Stat Task " + taskId + " has no valid target");
 
         this.taskDataClass = StatTaskData.class;
     }

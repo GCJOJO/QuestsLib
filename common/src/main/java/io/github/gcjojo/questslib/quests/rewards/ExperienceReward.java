@@ -1,6 +1,8 @@
 package io.github.gcjojo.questslib.quests.rewards;
 
-import com.google.gson.JsonObject;
+import com.mojang.datafixers.util.Either;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import io.github.gcjojo.questslib.QuestsLib;
 import lombok.Getter;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -16,19 +18,15 @@ public class ExperienceReward extends QuestReward {
     protected int amount = 0;
     protected RewardType type;
 
-    public ExperienceReward(JsonObject json) {
-        super(json);
+    public static final MapCodec<ExperienceReward> CODEC = Codec.mapEither(
+            Codec.INT.fieldOf("points"), Codec.INT.fieldOf("levels"))
+            .xmap(
+                    either -> either.map(
+                            points -> new ExperienceReward(points, RewardType.POINTS),
+                            levels -> new ExperienceReward(levels, RewardType.LEVELS)),
+                    reward -> reward.getType() == RewardType.POINTS
+                    ? Either.left(reward.getAmount()) : Either.right(reward.getAmount()));
 
-        type = RewardType.NONE;
-
-        if (json.has(RewardType.POINTS.typeString)) {
-            amount = json.get(RewardType.POINTS.typeString).getAsInt();
-            type = RewardType.POINTS;
-        } else if (json.has(RewardType.LEVELS.typeString)) {
-            amount = json.get(RewardType.LEVELS.typeString).getAsInt();
-            type = RewardType.LEVELS;
-        }
-    }
     public static final StreamCodec<RegistryFriendlyByteBuf, ExperienceReward> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, ExperienceReward::getAmount,
             RewardType.STREAM_CODEC, ExperienceReward::getType,
@@ -36,7 +34,6 @@ public class ExperienceReward extends QuestReward {
     );
 
     public ExperienceReward(int amount, RewardType type) {
-        super(new JsonObject());
         this.amount = amount;
         this.type = type;
     }

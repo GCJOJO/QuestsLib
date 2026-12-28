@@ -1,28 +1,14 @@
 package io.github.gcjojo.questslib.quests;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import io.github.gcjojo.questslib.quests.serialization.QuestLoader;
-import lombok.Getter;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.GsonHelper;
 
-@Getter
-public class QuestTrigger {
-    private final ResourceLocation triggerId;
-    private final ResourceLocation questId;
-    private final QuestTask triggerTask;
+public record QuestTrigger(ResourceLocation triggerId, ResourceLocation questId, QuestTask triggerTask) {
+    public static final Codec<QuestTrigger> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            ResourceLocation.CODEC.fieldOf("id").forGetter(QuestTrigger::triggerId),
+            ResourceLocation.CODEC.fieldOf("quest").forGetter(QuestTrigger::questId),
+            QuestTask.CODEC.fieldOf("task").forGetter(QuestTrigger::triggerTask)
+    ).apply(instance, QuestTrigger::new));
 
-    public QuestTrigger(JsonObject json) {
-        triggerId = ResourceLocation.parse(GsonHelper.getAsString(json, "id"));
-        questId = ResourceLocation.parse(GsonHelper.getAsString(json, "quest"));
-        triggerTask = QuestLoader.constructTask(GsonHelper.getAsJsonObject(json, "task"))
-                .orElseThrow(() -> new JsonParseException("Invalid task in trigger " + triggerId));
-    }
-
-    public QuestTrigger(ResourceLocation triggerId, ResourceLocation questId, QuestTask triggerTask) {
-        this.triggerId = triggerId;
-        this.questId = questId;
-        this.triggerTask = triggerTask;
-    }
 }

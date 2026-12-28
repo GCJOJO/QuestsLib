@@ -1,6 +1,9 @@
 package io.github.gcjojo.questslib.quests;
 
-import com.google.gson.JsonObject;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.KeyDispatchCodec;
 import io.github.gcjojo.questslib.quests.enums.TaskType;
 import io.github.gcjojo.questslib.quests.factory.QuestTaskDataRegistry;
 import io.github.gcjojo.questslib.quests.rewards.QuestReward;
@@ -27,6 +30,11 @@ public abstract class QuestTask {
     protected List<QuestReward> rewards = new ArrayList<>();
     protected Class<? extends QuestTaskData<? extends QuestTask>> taskDataClass = EmptyQuestTaskData.class;
 
+    public static final MapCodec<QuestTask> MAP_CODEC = new KeyDispatchCodec<>("task", ResourceLocation.CODEC,
+            task -> DataResult.success(task.getTypeId()), QuestLoader::getTaskCodec);
+
+    public static final Codec<QuestTask> CODEC = MAP_CODEC.codec();
+
     public static final StreamCodec<RegistryFriendlyByteBuf, QuestTask> STREAM_CODEC =
             ResourceLocation.STREAM_CODEC.<RegistryFriendlyByteBuf>cast()
                     .dispatch(QuestTask::getTypeId, QuestLoader::getTaskStreamCodec);
@@ -40,32 +48,6 @@ public abstract class QuestTask {
         this.taskId = taskId;
         this.taskName = taskName;
         this.taskDescription = taskDescription;
-    }
-
-    public QuestTask(JsonObject json) {
-        if (json.has("id"))
-            this.taskId = ResourceLocation.tryParse(json.get("id").getAsString());
-
-        if (json.has("name"))
-            this.taskName = Component.translatable(json.get("name").getAsString());
-        else
-            this.taskName = Component.empty();
-
-        if (json.has("description"))
-            this.taskDescription = Component.translatable(json.get("description").getAsString());
-        else
-            this.taskDescription = Component.empty();
-
-        if (json.has("rewards")) {
-            json.get("rewards").getAsJsonArray().forEach(rewardJson -> {
-                JsonObject rewardData = rewardJson.getAsJsonObject();
-                if (!rewardData.has("reward")) return;
-
-                String rewardIdString = rewardData.get("reward").getAsString();
-                ResourceLocation rewardId = ResourceLocation.tryParse(rewardIdString);
-                QuestLoader.constructReward(rewardId, rewardData).ifPresent(rewards::add);
-            });
-        }
     }
 
     public TaskInfo getInfo() {

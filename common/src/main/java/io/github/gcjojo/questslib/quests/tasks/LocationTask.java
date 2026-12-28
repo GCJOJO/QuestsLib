@@ -1,11 +1,14 @@
 package io.github.gcjojo.questslib.quests.tasks;
 
-import com.google.gson.JsonObject;
 import com.mojang.datafixers.util.Either;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.gcjojo.questslib.QuestsLib;
 import io.github.gcjojo.questslib.quests.QuestTask;
 import io.github.gcjojo.questslib.quests.enums.LocationTaskType;
 import io.github.gcjojo.questslib.quests.enums.TaskType;
+import io.github.gcjojo.questslib.quests.serialization.QuestCodecs;
 import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.core.Registry;
@@ -32,6 +35,14 @@ public class LocationTask extends QuestTask {
     Either<ResourceLocation, LocationTagTarget> locationTarget;
     LocationTaskType locationTaskType;
 
+    public static final MapCodec<LocationTask> CODEC = RecordCodecBuilder.<LocationTask>mapCodec(instance -> instance.group(
+                    TaskInfo.MAP_CODEC.forGetter(LocationTask::getInfo),
+                    LocationTaskType.CODEC.optionalFieldOf("location_type", LocationTaskType.None).forGetter(LocationTask::getLocationTaskType),
+                    QuestCodecs.ID_OR_TAG.fieldOf("location").forGetter(LocationTask::getLocationString))
+            .apply(instance, LocationTask::new)).validate(task -> task.getLocationTarget() != null
+            ? DataResult.success(task)
+            : DataResult.error(() -> "Location Task " + task.getTaskId() + " has no valid target."));
+
     public static final StreamCodec<RegistryFriendlyByteBuf, LocationTask> STREAM_CODEC = StreamCodec.composite(
             TaskInfo.STREAM_CODEC, LocationTask::getInfo,
             LocationTaskType.STREAM_CODEC, LocationTask::getLocationTaskType,
@@ -43,21 +54,6 @@ public class LocationTask extends QuestTask {
         super(info);
         locationTaskType = type;
         this.locationTarget = parseTarget(locationTaskType, location);
-    }
-
-    public LocationTask(JsonObject json) {
-        super(json);
-
-        locationTaskType = LocationTaskType.None;
-        if (json.has("location_type"))
-            locationTaskType = LocationTaskType.fromId(json.get("location_type").getAsString());
-
-        if (json.has("location")) {
-            locationTarget = parseTarget(locationTaskType, json.get("location").getAsString());
-        }
-
-        if (locationTarget == null)
-            throw new IllegalArgumentException("Location Task " + taskId + " has no valid target");
     }
 
     private static Either<ResourceLocation, LocationTagTarget> parseTarget(LocationTaskType type, String location) {

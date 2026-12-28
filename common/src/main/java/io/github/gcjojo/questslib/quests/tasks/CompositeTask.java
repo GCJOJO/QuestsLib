@@ -1,10 +1,9 @@
 package io.github.gcjojo.questslib.quests.tasks;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.gcjojo.questslib.quests.QuestTask;
 import io.github.gcjojo.questslib.quests.enums.TaskType;
-import io.github.gcjojo.questslib.quests.serialization.QuestLoader;
 import lombok.Getter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -23,8 +22,25 @@ import java.util.concurrent.atomic.AtomicReference;
 @Getter
 public abstract class CompositeTask extends QuestTask {
 
+    protected record Subtask(QuestTask task, boolean required) {
+        static final Codec<Subtask> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                QuestTask.MAP_CODEC.forGetter(Subtask::task),
+                Codec.BOOL.optionalFieldOf("required", true).forGetter(Subtask::required)
+        ).apply(instance, Subtask::new));
+    }
+
     // False means subtask is optional
     private Map<QuestTask, Boolean> subtasks = new LinkedHashMap<>();
+
+    protected static final Codec<Map<QuestTask, Boolean>> SUBTASKS_CODEC = Subtask.CODEC.listOf().xmap(
+            list -> {
+                Map<QuestTask, Boolean> subtasks = new LinkedHashMap<>();
+                list.forEach(subtask -> subtasks.putIfAbsent(subtask.task(), subtask.required()));
+                return subtasks;
+            },
+            subtasks -> subtasks.entrySet().stream()
+                    .map(entry -> new Subtask(entry.getKey(), entry.getValue()))
+                    .toList());
 
     protected static final StreamCodec<RegistryFriendlyByteBuf, Map<QuestTask, Boolean>> SUBTASKS_STREAM_CODEC =
             ByteBufCodecs.map(LinkedHashMap::new, QuestTask.STREAM_CODEC, ByteBufCodecs.BOOL);
@@ -39,28 +55,6 @@ public abstract class CompositeTask extends QuestTask {
     protected CompositeTask(TaskInfo info, Map<QuestTask, Boolean> subtasks) {
         super(info);
         this.subtasks = subtasks;
-    }
-
-    public CompositeTask(JsonObject json) {
-        super(json);
-
-        if (json.has("subtasks")) {
-            JsonArray subtaskArray = json.getAsJsonArray("subtasks");
-            if (subtaskArray != null) {
-                subtaskArray.forEach(subtaskJson -> {
-                    boolean required;
-                    JsonObject subtaskObject = subtaskJson.getAsJsonObject();
-                    if (subtaskObject.has("required"))
-                        required = subtaskObject.get("required").getAsBoolean();
-                    else
-                        required = true;
-
-                    QuestLoader.constructTask(subtaskJson.getAsJsonObject()).ifPresent(subtask -> subtasks.putIfAbsent(subtask, required));
-                });
-            }
-        }
-
-        //this.taskDataClass = CompositeTaskData.class;
     }
 
     public Map.Entry<Optional<QuestTask>, Boolean> getSubtask(ResourceLocation subtaskId) {

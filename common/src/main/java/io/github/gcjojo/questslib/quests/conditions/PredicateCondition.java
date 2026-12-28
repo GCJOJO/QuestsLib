@@ -37,6 +37,12 @@ public record PredicateCondition(ResourceLocation predicateId) implements QuestC
                 .withParameter(LootContextParams.THIS_ENTITY, serverPlayer)
                 .withParameter(LootContextParams.ORIGIN, serverPlayer.position())
                 .create(LootContextParamSets.COMMAND);
-        return predicate.test(new LootContext.Builder(params).create(Optional.empty()));
+        try {
+            return predicate.test(new LootContext.Builder(params).create(Optional.empty()));
+        }
+        catch (Exception e) {
+            QuestsLib.getLogger().error("Cannot test PredicateCondition ", e);
+            return false;
+        }
     }
 }

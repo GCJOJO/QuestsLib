@@ -1,8 +1,11 @@
 package io.github.gcjojo.questslib.quests;
 
-import com.google.gson.JsonObject;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.gcjojo.questslib.quests.conditions.QuestCondition;
 import io.github.gcjojo.questslib.quests.rewards.QuestReward;
+import io.github.gcjojo.questslib.quests.serialization.QuestCodecs;
 import lombok.Getter;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -23,10 +26,18 @@ public class Quest {
 
     protected List<QuestTask> tasks;
     protected List<QuestReward> rewards;
-    protected List<QuestCondition> requires = List.of();
-    protected boolean autoStart = false;
+    protected List<QuestCondition> requires;
+    protected boolean autoStart;
 
-    public JsonObject source;
+    public static final MapCodec<Quest> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            ResourceLocation.CODEC.fieldOf("id").forGetter(Quest::getQuestId),
+            QuestCodecs.TRANSLATABLE.optionalFieldOf("name", Component.empty()).forGetter(Quest::getQuestName),
+            QuestCodecs.TRANSLATABLE.optionalFieldOf("description", Component.empty()).forGetter(Quest::getQuestDescription),
+            QuestTask.CODEC.listOf().optionalFieldOf("tasks", List.of()).forGetter(Quest::getTasks),
+            QuestReward.LIST_CODEC.optionalFieldOf("rewards", List.of()).forGetter(Quest::getRewards),
+            QuestCondition.CODEC.listOf().optionalFieldOf("requires", List.of()).forGetter(Quest::getRequires),
+            Codec.BOOL.optionalFieldOf("auto_start", false).forGetter(Quest::isAutoStart)
+    ).apply(instance, Quest::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, Quest> STREAM_CODEC = StreamCodec.composite(
             ResourceLocation.STREAM_CODEC, Quest::getQuestId,
@@ -65,7 +76,7 @@ public class Quest {
     public int getTaskIndex(ResourceLocation id) {
         for (int taskIndex = 0; taskIndex <= getTaskAmount() - 1; taskIndex++) {
             Optional<QuestTask> taskOpt = getTask(taskIndex);
-            if (taskOpt.isPresent() && taskOpt.get().taskId.equals(id))
+            if (taskOpt.isPresent() && taskOpt.get().getTaskId().equals(id))
                 return taskIndex;
         }
         return -1;

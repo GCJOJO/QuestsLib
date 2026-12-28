@@ -1,6 +1,8 @@
 package io.github.gcjojo.questslib.quests.rewards;
 
-import com.google.gson.JsonObject;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.gcjojo.questslib.QuestsLib;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
@@ -32,20 +34,12 @@ public class LootTableReward extends QuestReward {
             LootTableReward::new
     );
 
-    public LootTableReward(JsonObject json) {
-        super(json);
-
-        if (json.has("loot_table"))
-            lootTableId = ResourceLocation.tryParse(json.get("loot_table").getAsString());
-        if (json.has("max_given_stacks"))
-            maxGivenStacks = json.get("max_given_stacks").getAsInt();
-
-        if (lootTableId == null)
-            throw new IllegalArgumentException("Loot Table reward has no valid item");
-    }
+    public static final MapCodec<LootTableReward> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            ResourceLocation.CODEC.fieldOf("loot_table").forGetter(LootTableReward::getLootTableId),
+            Codec.INT.optionalFieldOf("max_given_stacks", -1).forGetter(LootTableReward::getMaxGivenStacks)
+    ).apply(instance, LootTableReward::new));
 
     protected LootTableReward(ResourceLocation lootTableId, int maxGivenStacks) {
-        super(new JsonObject());
         this.lootTableId = lootTableId;
         this.maxGivenStacks = maxGivenStacks;
     }

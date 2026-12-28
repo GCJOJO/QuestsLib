@@ -3,6 +3,9 @@ package io.github.gcjojo.questslib.quests.serialization;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.JsonOps;
 import io.github.gcjojo.questslib.QuestsLib;
 import io.github.gcjojo.questslib.quests.QuestTrigger;
 import io.github.gcjojo.questslib.quests.QuestsManager;
@@ -13,6 +16,7 @@ import net.minecraft.util.profiling.ProfilerFiller;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 public class QuestTriggerLoader extends SimpleJsonResourceReloadListener {
     private static final Gson GSON = new GsonBuilder().create();
@@ -20,6 +24,15 @@ public class QuestTriggerLoader extends SimpleJsonResourceReloadListener {
 
     public QuestTriggerLoader() {
         super(GSON, "quest_triggers");
+    }
+
+    public static Optional<QuestTrigger> loadTrigger(ResourceLocation file, JsonElement json) {
+        DataResult<QuestTrigger> result = QuestTrigger.CODEC.parse(JsonOps.INSTANCE, json);
+        result.ifError(error -> {
+            String triggerId = json instanceof JsonObject object && object.has("id") ? object.get("id").toString() : "without id";
+            QuestsLib.getLogger().error("Cannot load trigger {} in {} : {}", triggerId, file, error.message());
+        });
+        return result.result();
     }
 
     @Override
@@ -32,8 +45,7 @@ public class QuestTriggerLoader extends SimpleJsonResourceReloadListener {
             }
             json.getAsJsonArray().forEach(element -> {
                 try {
-                    QuestTrigger trigger = new QuestTrigger(element.getAsJsonObject());
-                    loaded.put(trigger.getTriggerId(), trigger);
+                    loadTrigger(file, element).ifPresent(trigger -> loaded.put(trigger.triggerId(), trigger));
                 } catch (Exception e) {
                     QuestsLib.getLogger().error("Cannot load trigger \"{}\" : {}", file, e.toString());
                 }
