@@ -15,3 +15,10 @@ dependencies {
     modImplementation "org.incendo:cloud-core:${cloud_core_version}"
     modImplementation "org.incendo:cloud-annotations:${cloud_annotations_version}"
 }
+
+// The common resources are bundled in the Fabric and NeoForge jars, so the licenses are only added here
+processResources {
+    from(rootProject.files('LICENSE.txt', 'COPYING.txt', 'THIRD_PARTY_LICENSES.txt')) {
+        into 'META-INF/licenses/questslib'
+    }
+}

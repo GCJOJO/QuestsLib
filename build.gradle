@@ -9,6 +9,8 @@ architectury {
     minecraft = project.minecraft_version
 }
 
+def licenseFiles = files('LICENSE.txt', 'COPYING.txt', 'THIRD_PARTY_LICENSES.txt')
+
 allprojects {
     group = rootProject.maven_group
     version = rootProject.mod_version
@@ -55,6 +57,10 @@ subprojects {
 
     tasks.withType(JavaCompile).configureEach {
         it.options.release = 21
+    }
+
+    tasks.named('sourcesJar') {
+        from(licenseFiles) { into 'META-INF/licenses/questslib' }
     }
 
     // Configure Maven publishing.
