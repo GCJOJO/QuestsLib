@@ -21,5 +21,6 @@
   "commands.questslib.task_set" : "Quest %s has been set to task %s",
   "commands.questslib.reset_successful" : "Quest data has been successfully reset.",
   "commands.questslib.task_not_found": "Task %s not found in quest %s",
-  "commands.questslib.self_only" : "You can only see your own progression"
+  "commands.questslib.self_only" : "You can only see your own progression",
+  "commands.questslib.quest_not_started" : "Quest %s not started yet."
 }

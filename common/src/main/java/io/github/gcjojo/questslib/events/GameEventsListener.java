@@ -4,6 +4,7 @@ import dev.architectury.event.EventResult;
 import dev.architectury.event.events.common.BlockEvent;
 import dev.architectury.event.events.common.EntityEvent;
 import dev.architectury.event.events.common.PlayerEvent;
+import dev.architectury.event.events.common.TickEvent;
 import dev.architectury.networking.NetworkManager;
 import dev.architectury.utils.value.IntValue;
 import io.github.gcjojo.liblib.api.BlablaLibAPI;
@@ -52,6 +53,37 @@ public class GameEventsListener {
         QuestsManager.playerTriggersData.remove(player);
     }
 
+    public static void onPlayerTick(Player player) {
+        if(!(player instanceof ServerPlayer) || player.tickCount % 20 != 0) return;
+        if(!QuestsManager.playersData.containsKey(player)) return;
+
+        List.copyOf(QuestsManager.getQuests().values()).stream()
+                .filter(Quest::isAutoStart)
+                .filter(quest -> QuestsManager.getPlayerQuestData(player, quest.getQuestId())
+                        .map(data -> data.getCompletionState() == QuestCompletionState.None).orElse(true))
+                .filter(quest -> QuestsManager.isAvailable(player, quest.getQuestId()))
+                .forEach(quest -> QuestsManager.startQuest(player, quest.getQuestId()));
+    }
+
+    public static void initEvent() {
+        PlayerEvent.PLAYER_JOIN.register(GameEventsListener::onPlayerJoin);
+        PlayerEvent.PLAYER_QUIT.register(GameEventsListener::onPlayerLeave);
+
+        TickEvent.PLAYER_POST.register(GameEventsListener::onPlayerTick);
+
+        LibLibEvents.PLAYER_INVENTORY_CHANGED.register(GameEventsListener::onPlayerInventoryChanged);
+        PlayerEvent.CRAFT_ITEM.register(GameEventsListener::onPlayerCraftItem);
+        BlockEvent.BREAK.register(GameEventsListener::onPlayerBreakBlock);
+        BlockEvent.PLACE.register(GameEventsListener::onEntityPlaceBlock);
+
+        EntityEvent.LIVING_DEATH.register(GameEventsListener::onEntityDie);
+
+        LibLibEvents.PLAYER_ENTERED_BIOME.register(GameEventsListener::onPlayerEnteredBiome);
+        LibLibEvents.PLAYER_ENTERED_STRUCTURE.register(GameEventsListener::onPlayerEnteredStructure);
+
+        BlablaLibAPI.DIALOGUE_COMPLETED.register(GameEventsListener::onPlayerCompletedDialogue);
+    }
+
     public static void sendQuestsToPlayer(ServerPlayer player) {
         NetworkManager.sendToPlayer(player, new SyncQuests(QuestsManager.getQuests().values().stream().toList()));
     }
@@ -76,6 +108,8 @@ public class GameEventsListener {
             PlayerQuestData quest = QuestsManager.getPlayerQuests(player).get(questId);
             if (quest != null && quest.getCompletionState() != QuestCompletionState.None) return;
 
+            if(!QuestsManager.isAvailable(player, questId)) return;
+
             PlayerTriggerData data = progress.computeIfAbsent(trigger.getTriggerId(), id -> new PlayerTriggerData(trigger));
             if (!data.isResolved()) return;
 
@@ -85,23 +119,6 @@ public class GameEventsListener {
             progress.remove(trigger.getTriggerId());
             QuestsManager.startQuest(player, questId);
         });
-    }
-
-    public static void initEvent() {
-        PlayerEvent.PLAYER_JOIN.register(GameEventsListener::onPlayerJoin);
-        PlayerEvent.PLAYER_QUIT.register(GameEventsListener::onPlayerLeave);
-
-        LibLibEvents.PLAYER_INVENTORY_CHANGED.register(GameEventsListener::onPlayerInventoryChanged);
-        PlayerEvent.CRAFT_ITEM.register(GameEventsListener::onPlayerCraftItem);
-        BlockEvent.BREAK.register(GameEventsListener::onPlayerBreakBlock);
-        BlockEvent.PLACE.register(GameEventsListener::onEntityPlaceBlock);
-
-        EntityEvent.LIVING_DEATH.register(GameEventsListener::onEntityDie);
-
-        LibLibEvents.PLAYER_ENTERED_BIOME.register(GameEventsListener::onPlayerEnteredBiome);
-        LibLibEvents.PLAYER_ENTERED_STRUCTURE.register(GameEventsListener::onPlayerEnteredStructure);
-
-        BlablaLibAPI.DIALOGUE_COMPLETED.register(GameEventsListener::onPlayerCompletedDialogue);
     }
 
     public static void onStat(Player player, ResourceLocation targetId, int amount, StatTaskType type) {

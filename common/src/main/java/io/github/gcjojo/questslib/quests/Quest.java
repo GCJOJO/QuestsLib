@@ -1,6 +1,7 @@
 package io.github.gcjojo.questslib.quests;
 
 import com.google.gson.JsonObject;
+import io.github.gcjojo.questslib.quests.conditions.QuestCondition;
 import io.github.gcjojo.questslib.quests.rewards.QuestReward;
 import lombok.Getter;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -22,6 +23,8 @@ public class Quest {
 
     protected List<QuestTask> tasks;
     protected List<QuestReward> rewards;
+    protected List<QuestCondition> requires = List.of();
+    protected boolean autoStart = false;
 
     public JsonObject source;
 
@@ -35,12 +38,18 @@ public class Quest {
     );
 
     public Quest(ResourceLocation questId, Component questName, Component questDescription, List<QuestTask> tasks, List<QuestReward> rewards) {
+        this(questId, questName, questDescription, tasks, rewards, List.of(), false);
+    }
+
+    public Quest(ResourceLocation questId, Component questName, Component questDescription, List<QuestTask> tasks, List<QuestReward> rewards, List<QuestCondition> requires, boolean autoStart) {
         this.questId = questId;
         this.questName = questName;
         this.questDescription = questDescription;
 
         this.tasks = tasks;
         this.rewards = rewards;
+        this.requires = requires;
+        this.autoStart = autoStart;
     }
 
     public Optional<QuestTask> getTask(int index) {

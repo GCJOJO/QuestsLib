@@ -82,6 +82,16 @@ public class QuestsManager {
 
     public static Optional<PlayerQuestData> getPlayerQuestData(Player player, ResourceLocation questId) {
         if (!playersData.containsKey(player))
+            return Optional.empty();
+
+        PlayerQuestDataMap playerData = playersData.get(player);
+        if (!playerData.containsKey(questId))
+            return Optional.empty();
+        return Optional.ofNullable(playerData.get(questId));
+    }
+
+    public static Optional<PlayerQuestData> getOrCreatePlayerQuestData(Player player, ResourceLocation questId) {
+        if (!playersData.containsKey(player))
             playersData.putIfAbsent(player, new PlayerQuestDataMap());
 
         PlayerQuestDataMap playerData = playersData.get(player);
@@ -91,8 +101,15 @@ public class QuestsManager {
         return Optional.ofNullable(playerData.get(questId));
     }
 
+    public static boolean isAvailable(Player player, ResourceLocation questId) {
+        return getQuest(questId)
+                .map(quest -> quest.requires.stream().allMatch(condition -> condition.isMet(player)))
+                .orElse(false);
+    }
+
     public static void startQuest(Player player, ResourceLocation questId) {
-        getPlayerQuestData(player, questId).ifPresent(playerQuestData -> {
+        if(!isAvailable(player, questId)) return;
+        getOrCreatePlayerQuestData(player, questId).ifPresent(playerQuestData -> {
             playerQuestData.setCompletionState(QuestCompletionState.Started);
             QuestSync.sendQuest(player, playerQuestData);
         });

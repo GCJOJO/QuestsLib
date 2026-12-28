@@ -67,7 +67,7 @@ public class QuestCommand {
 
         QuestsManager.getPlayerQuestData(player, questId).ifPresentOrElse(questData -> {
             sendQuestInformation(source, questId, questData);
-        }, () -> source.sendFailure(Component.translatable("commands.questslib.quest_not_found", questId.toString()).withStyle(ChatFormatting.RED)));
+        }, () -> source.sendFailure(Component.translatable("commands.questslib.quest_not_started", questId.toString()).withStyle(ChatFormatting.RED)));
     }
 
     @Command("quests set <quest> state <state> [player]")
@@ -83,7 +83,7 @@ public class QuestCommand {
             return;
         }
 
-        QuestsManager.getPlayerQuestData(player, questId).ifPresentOrElse(questData -> {
+        QuestsManager.getOrCreatePlayerQuestData(player, questId).ifPresentOrElse(questData -> {
             questData.setCompletionState(state);
             QuestSync.sendAll(player);
             source.sendSuccess(() -> Component.translatable("commands.questslib.quest_state_set", questId.toString(), state.getStateString()).withStyle(ChatFormatting.GREEN), true);
@@ -105,7 +105,7 @@ public class QuestCommand {
             return;
         }
 
-        QuestsManager.getPlayerQuestData(player, questId).ifPresentOrElse(questData -> {
+        QuestsManager.getOrCreatePlayerQuestData(player, questId).ifPresentOrElse(questData -> {
                 if (QuestsManager.getQuest(questId).get().getTaskIndex(taskId) < 0) {
                     source.sendFailure(Component.translatable("commands.questslib.task_not_found", taskId.toString(), questId.toString()));
                     return;

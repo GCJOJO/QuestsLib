@@ -13,6 +13,7 @@ import io.github.gcjojo.questslib.commands.QuestCommand;
 import io.github.gcjojo.questslib.events.GameEventsListener;
 import io.github.gcjojo.questslib.events.QuestsEvents;
 import io.github.gcjojo.questslib.network.QuestsNetwork;
+import io.github.gcjojo.questslib.quests.conditions.QuestConditions;
 import io.github.gcjojo.questslib.quests.serialization.QuestLoader;
 import io.github.gcjojo.questslib.quests.serialization.QuestPlayerSaveData;
 import io.github.gcjojo.questslib.quests.serialization.QuestTriggerLoader;
@@ -53,6 +54,7 @@ public final class QuestsLib {
 
         QuestLoader.registerDefaultTaskClasses();
         QuestLoader.registerDefaultRewards();
+        QuestConditions.registerDefaults();
 
         LibLib.setQuestsLibAPI(new QuestsLibAPIImpl());
 

@@ -1,10 +1,12 @@
 package io.github.gcjojo.questslib.quests.serialization;
 
 import com.google.gson.*;
+import com.mojang.serialization.JsonOps;
 import io.github.gcjojo.questslib.QuestsLib;
 import io.github.gcjojo.questslib.quests.Quest;
 import io.github.gcjojo.questslib.quests.QuestTask;
 import io.github.gcjojo.questslib.quests.QuestsManager;
+import io.github.gcjojo.questslib.quests.conditions.QuestCondition;
 import io.github.gcjojo.questslib.quests.factory.QuestRewardFactory;
 import io.github.gcjojo.questslib.quests.factory.QuestTaskDataRegistry;
 import io.github.gcjojo.questslib.quests.rewards.*;
@@ -15,6 +17,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
 
 import java.lang.reflect.InvocationTargetException;
@@ -115,7 +118,20 @@ public class QuestLoader extends SimpleJsonResourceReloadListener {
                 constructReward(rewardId, rewardData).ifPresent(rewards::add);
             });
         }
-        Quest quest = new Quest(questId, questName, questDescription, tasks, rewards);
+
+        List<QuestCondition> requires = List.of();
+        if(json.has("requires")) {
+            var result = QuestCondition.CODEC.listOf().parse(JsonOps.INSTANCE, json.get("requires"));
+            if(result.error().isPresent()) {
+                QuestsLib.getLogger().error("Invalid condition for quest {} : {}", questId, result.error().get().message());
+                return Optional.empty();
+            }
+            requires = result.getOrThrow();
+        }
+
+        boolean autoStart = GsonHelper.getAsBoolean(json, "auto_start", false);
+
+        Quest quest = new Quest(questId, questName, questDescription, tasks, rewards, requires, autoStart);
         quest.source = json.deepCopy();
         return Optional.of(quest);
     }
@@ -177,8 +193,27 @@ public class QuestLoader extends SimpleJsonResourceReloadListener {
                         QuestsLib.getLogger().error("Cannot load quest file {}\n{}", entry.getKey().toString(), e.toString());
                     }
                 });
-
+        warnUnreachableQuests(merged);
         QuestsManager.reloadQuests(merged);
+    }
+
+    public static void warnUnreachableQuests(Map<ResourceLocation, Quest> quests) {
+        Set<ResourceLocation> reachable = new HashSet<>();
+        boolean changed = true;
+        while(changed) {
+            changed = false;
+            for(Quest quest : quests.values()){
+                if(reachable.contains(quest.getQuestId())) continue;
+                if(quest.getRequires().stream().allMatch(condition -> condition.canBeMet(reachable))) {
+                    reachable.add(quest.getQuestId());
+                    changed = true;
+                }
+            }
+        }
+
+        quests.keySet().stream()
+                .filter(questId -> !reachable.contains(questId))
+                .forEach(questId -> QuestsLib.getLogger().warn("Quest {} can never be unlocked, check its \"requires\"", questId));
     }
 
     public static StreamCodec<RegistryFriendlyByteBuf, ? extends QuestTask> getTaskStreamCodec(ResourceLocation taskId) {

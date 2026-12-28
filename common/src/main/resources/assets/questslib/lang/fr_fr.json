@@ -6,6 +6,7 @@
   "commands.questslib.task_set": "La quête %s est changée sur la tâche %s",
   "commands.questslib.task_not_found": "La tâche %s n'a pas été trouvée dans la quête %s",
   "commands.questslib.self_only" : "Vous ne pouvez voir que votre propre progression",
+  "commands.questslib.quest_not_started" : "La quête %s n'est pas encore commencée.",
 
   "gui.questsoverlay.completed": "Quête terminée.",
   "gui.questsoverlay.step": "Étape %s/%s",
